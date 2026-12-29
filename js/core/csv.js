@@ -1,4 +1,4 @@
-// CSV 읽기·쓰기와 구글 시트 4개 표의 열 정의. 열 이름과 순서는 sheets-template과 글자까지 같다.
+// CSV 읽기·쓰기와 구글 시트 6개 표의 열 정의. 열 이름과 순서는 sheets-template과 글자까지 같다.
 import { SCORE_KEYS } from "./feedback.js";
 
 export const TABLES = {
@@ -6,6 +6,8 @@ export const TABLES = {
   submissions: { file: "submissions.csv", key: "제출ID", headers: ["제출ID", "수강코드", "수강생명", "주차", "시제목", "녹음링크", "과제메모", "자기점검", "제출일", "상태"] },
   feedback: { file: "feedback.csv", key: "피드백ID", headers: ["피드백ID", "수강코드", "수강생명", "주차", "호흡발성", "표준발음", "해석감정", "휴지강약", "완성도", "코멘트", "강사", "작성일"] },
   curriculum: { file: "curriculum.csv", key: "주차", headers: ["주차", "제목", "부제", "요약", "학습목표", "연습드릴", "추천시", "자기점검"] },
+  schedule: { file: "schedule.csv", key: "일정ID", headers: ["일정ID", "날짜", "시간", "종류", "제목", "기수", "담당", "상태", "메모"] },
+  resources: { file: "resources.csv", key: "자료ID", headers: ["자료ID", "제목", "분류", "링크", "내용", "기수", "주차", "공개범위", "메모"] },
 };
 export const HEADER_ERROR = "CSV 머리글이 달라요. 템플릿(sheets-template) 파일을 그대로 써 주세요.";
 
@@ -51,8 +53,8 @@ export function parseCsv(text) {
 }
 
 /* 엑셀·시트가 수식으로 실행하지 않도록 =,+,-,@ 로 시작하는 칸 앞에 '를 붙이고, 읽을 때 뗀다. */
-const guard = (text) => (/^'*[=+\-@]/.test(text) ? `'${text}` : text);
-const unguard = (text) => (/^'+[=+\-@]/.test(text) ? text.slice(1) : text);
+export const guard = (text) => (/^'*[=+\-@]/.test(text) ? `'${text}` : text);
+export const unguard = (text) => (/^'+[=+\-@]/.test(text) ? text.slice(1) : text);
 
 /* 목록은 " / "로 잇는다. ‘끊어 읽기( / )’처럼 괄호 안의 빗금에서는 나누지 않는다. */
 export const joinList = (items) => items.join(" / ");
@@ -68,6 +70,8 @@ export const curriculumRow = (w) => [
   w.week, w.title, w.subtitle, w.summary, joinList(w.goals), joinList(w.drills),
   joinList(w.poems.map((p) => `${p.title} — ${p.poet} (${p.years})`)), joinList(w.rubric),
 ].map(text);
+export const scheduleRow = (s) => [s.id, s.date, s.time, s.type, s.title, s.cohort, s.owner, s.status, s.memo].map(text);
+export const resourcesRow = (r) => [r.id, r.title, r.category, r.url, r.body, r.cohort, r.week, r.visibility, r.note].map(text);
 
 function text(value) {
   return String(value ?? "");
@@ -89,12 +93,18 @@ export const curriculumFromRow = ([week, title, subtitle, summary, goals, drills
   }),
   rubric: splitList(rubric),
 });
+export const scheduleFromRow = ([id, date, time, type, title, cohort, owner, status, memo]) =>
+  ({ id, date, time, type, title, cohort, owner, status, memo });
+export const resourcesFromRow = ([id, title, category, url, body, cohort, week, visibility, note]) =>
+  ({ id, title, category, url, body, cohort, week, visibility, note });
 
 const ROWS = {
   students: [studentRow, studentFromRow],
   submissions: [submissionRow, submissionFromRow],
   feedback: [feedbackRow, feedbackFromRow],
   curriculum: [curriculumRow, curriculumFromRow],
+  schedule: [scheduleRow, scheduleFromRow],
+  resources: [resourcesRow, resourcesFromRow],
 };
 
 /** 표 하나를 내려받을 CSV 글로(BOM + 머리글 + 행) */

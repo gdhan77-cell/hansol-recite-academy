@@ -28,12 +28,20 @@
 
   <main class="wrap admin-main" id="main">
     <p class="state is-warn" id="storageWarn" role="alert"></p>
+    <section class="ops-overview" id="opsOverview" aria-label="내부 운영 요약">
+      <div class="ops-stat"><span>총 수강생</span><strong id="ovStudents"></strong></div>
+      <div class="ops-stat"><span>진행 중</span><strong id="ovActive"></strong></div>
+      <div class="ops-stat"><span>검토 대기 과제</span><strong id="ovPending"></strong></div>
+      <div class="ops-stat"><span>이번 주 일정</span><strong id="ovWeek"></strong></div>
+    </section>
     <div class="tabs" role="tablist" aria-label="강사 스튜디오 메뉴">
       <button type="button" class="tab" role="tab" id="tabBtnCodes" aria-controls="panel-codes" aria-selected="true">① 수강코드 발급</button>
       <button type="button" class="tab" role="tab" id="tabBtnStudents" aria-controls="panel-students" aria-selected="false" tabindex="-1">② 수강생·진도</button>
       <button type="button" class="tab" role="tab" id="tabBtnFeedback" aria-controls="panel-feedback" aria-selected="false" tabindex="-1">③ 피드백 만들기</button>
       <button type="button" class="tab" role="tab" id="tabBtnReview" aria-controls="panel-review" aria-selected="false" tabindex="-1">④ 제출·검토</button>
       <button type="button" class="tab" role="tab" id="tabBtnSheets" aria-controls="panel-sheets" aria-selected="false" tabindex="-1">⑤ 시트 연동</button>
+      <button type="button" class="tab" role="tab" id="tabBtnSchedule" aria-controls="panel-schedule" aria-selected="false" tabindex="-1">⑥ 일정 관리</button>
+      <button type="button" class="tab" role="tab" id="tabBtnResources" aria-controls="panel-resources" aria-selected="false" tabindex="-1">⑦ 자료실</button>
     </div>
 
     <section class="panel" id="panel-codes" role="tabpanel" aria-labelledby="tabBtnCodes">
@@ -91,12 +99,16 @@
       <div class="card">
         <h2>수강생 대장</h2>
         <p class="summary-line" id="studentSummary"></p>
-        <div class="field filter-field"><label for="cohortFilter">기수</label><select id="cohortFilter"></select></div>
+        <div class="filter-row">
+          <div class="field"><label for="studentSearch">검색</label><input type="search" id="studentSearch" autocomplete="off" placeholder="이름·수강코드·연락처 검색"></div>
+          <div class="field"><label for="cohortFilter">기수</label><select id="cohortFilter"></select></div>
+          <div class="field"><label for="studentStatusFilter">상태</label><select id="studentStatusFilter"><option value="ALL">전체</option><option value="준비중">준비중</option><option value="진행">진행</option><option value="수료">수료</option><option value="보류">보류</option></select></div>
+        </div>
         <p class="state" id="studentState" role="status" aria-live="polite"></p>
-        <table class="data-table" id="studentTable">
-          <thead><tr><th scope="col">이름</th><th scope="col">수강코드</th><th scope="col">기수</th><th scope="col">연락처</th><th scope="col">입금 확인</th><th scope="col">수강 기간</th><th scope="col">피드백</th><th scope="col">관리</th></tr></thead>
+        <div class="table-scroll"><table class="data-table" id="studentTable">
+          <thead><tr><th scope="col">이름</th><th scope="col">수강코드</th><th scope="col">기수</th><th scope="col">연락처</th><th scope="col">입금 확인</th><th scope="col">수강 기간</th><th scope="col">피드백</th><th scope="col">출석·메모</th><th scope="col">관리</th></tr></thead>
           <tbody id="studentRows"></tbody>
-        </table>
+        </table></div>
         <p class="empty" id="studentEmpty">아직 등록된 수강생이 없어요. ① 탭에서 수강코드를 먼저 만들어 보세요.</p>
         <p class="hint">수강생의 진도·메모·과제 기록은 수강생 브라우저에만 있고 이 대장으로 자동으로 오지 않습니다. 문자나 카카오톡으로 받은 제출은 ④ 탭에 붙여넣어 접수해 주세요.</p>
       </div>
@@ -121,9 +133,12 @@
           <button type="button" class="btn btn-main" id="exportAdminJson">대장 JSON 내보내기</button>
           <label class="btn btn-line file-btn">대장 JSON 가져오기<input type="file" id="importAdminFile" accept=".json,application/json"></label>
           <button type="button" class="btn btn-line" id="exportStudentsCsv">수강생 CSV 내려받기</button>
+          <button type="button" class="btn btn-line" id="exportStudentOpsCsv">상태·출석 CSV 내려받기</button>
+          <label class="btn btn-line file-btn">상태·출석 CSV 가져오기<input type="file" id="importStudentOpsFile" accept=".csv,text/csv"></label>
           <button type="button" class="btn btn-line" id="undoAdminImport" hidden>가져오기 전으로 되돌리기</button>
         </div>
         <p class="hint">가져오면 지금 대장이 파일의 대장으로 바뀝니다. CSV는 엑셀로 보기 위한 파일이며 되돌리기에는 JSON을 써 주세요.</p>
+        <p class="hint">상태·출석·운영 메모는 대장 JSON에 들어가지 않습니다. ⑥ 탭의 [운영 보드 JSON 내보내기]로 일정·자료실과 함께 백업하거나, 위의 상태·출석 CSV(students-ops.csv)를 쓰세요.</p>
         <p class="hint">아이폰·아이패드 사파리는 7일 넘게 쓰지 않은 사이트의 기록을 스스로 지울 수 있습니다. 대장은 되도록 한 대의 컴퓨터 크롬에서 관리해 주세요.</p>
         <p class="state" id="adminBackupState" role="status" aria-live="polite"></p>
       </div>
@@ -245,6 +260,8 @@
         </div>
         <p class="state" id="sheetState" role="status" aria-live="polite"></p>
         <p class="hint">보내기와 가져오기는 같은 번호의 줄을 새 값으로 바꾸고 없는 줄은 더합니다. 어느 쪽에서도 줄을 지우지 않습니다.</p>
+        <p class="hint">[시트로 보내기]는 수강생·제출·피드백과 함께 일정과 자료를 schedule·resources 시트로 보냅니다(예시 제외). [시트에서 가져오기]는 그 시트가 있으면 일정과 자료도 합칩니다. 수강생 상태·출석·운영 메모는 시트로 가지 않습니다.</p>
+        <p class="hint">보낸 뒤 결과에 일정·자료 숫자가 없으면 시트의 스크립트가 예전 것입니다. 새 apps-script-bridge.gs로 바꾸고 새 버전으로 다시 배포해 주세요.</p>
       </div>
       <div class="card">
         <h2>CSV로 주고받기</h2>
@@ -254,15 +271,131 @@
           <button type="button" class="btn btn-line" id="csvSubmissionsBtn">제출</button>
           <button type="button" class="btn btn-line" id="csvFeedbackBtn">피드백</button>
           <button type="button" class="btn btn-line" id="csvCurriculumBtn">커리큘럼</button>
+          <button type="button" class="btn btn-line" id="csvScheduleBtn">일정</button>
+          <button type="button" class="btn btn-line" id="csvResourcesBtn">자료</button>
         </div>
         <h3 class="csv-heading">가져오기</h3>
         <div class="btn-row">
           <label class="btn btn-line file-btn">수강생<input type="file" id="impStudentsFile" accept=".csv,text/csv"></label>
           <label class="btn btn-line file-btn">제출<input type="file" id="impSubmissionsFile" accept=".csv,text/csv"></label>
           <label class="btn btn-line file-btn">피드백<input type="file" id="impFeedbackFile" accept=".csv,text/csv"></label>
+          <label class="btn btn-line file-btn">일정<input type="file" id="impScheduleFile" accept=".csv,text/csv"></label>
+          <label class="btn btn-line file-btn">자료<input type="file" id="impResourcesFile" accept=".csv,text/csv"></label>
         </div>
         <p class="hint">수강생 CSV에는 이름과 연락처가 들어 있습니다. 구글 시트를 링크로 공유하지 마세요.</p>
       </div>
+    </section>
+
+    <section class="panel" id="panel-schedule" role="tabpanel" aria-labelledby="tabBtnSchedule" hidden>
+      <div class="card">
+        <h2>일정 관리</h2>
+        <p><span class="badge badge-internal">내부 준비 전용 · 가처분 결정 전 외부 비공개</span></p>
+        <p class="hint">이 화면의 일정은 내부 운영용입니다. 외부에 공개되지 않으며 가처분 결정 전에는 수강생에게 배포하지 않습니다.</p>
+        <h3 class="csv-heading">앞으로 7일</h3>
+        <div id="upcomingList"></div>
+      </div>
+
+      <form class="card" id="scheduleForm" novalidate>
+        <h2 id="scheduleFormTitle">일정 추가</h2>
+        <div class="grid-2">
+          <div class="field"><label for="scDate">날짜</label><input type="date" id="scDate"></div>
+          <div class="field"><label for="scTime">시간 (비우면 시간 미정)</label><input type="time" id="scTime"></div>
+          <div class="field"><label for="scType">종류</label><select id="scType"><option value="수업">수업</option><option value="리허설">리허설</option><option value="피드백">피드백</option><option value="행정">행정</option><option value="마감">마감</option></select></div>
+          <div class="field"><label for="scStatus">상태</label><select id="scStatus"><option value="예정">예정</option><option value="완료">완료</option><option value="보류">보류</option></select></div>
+        </div>
+        <div class="field"><label for="scTitle">제목</label><input type="text" id="scTitle" maxlength="60" autocomplete="off" placeholder="예: 1주차 대면 수업"></div>
+        <div class="grid-2">
+          <div class="field"><label for="scCohort">기수 (선택)</label><input type="text" id="scCohort" maxlength="20" autocomplete="off" placeholder="예: 2612"></div>
+          <div class="field"><label for="scOwner">담당 (선택)</label><input type="text" id="scOwner" maxlength="20" autocomplete="off" placeholder="예: 한경동"></div>
+        </div>
+        <div class="field"><label for="scMemo">메모 (선택)</label><textarea id="scMemo" rows="3" maxlength="300"></textarea></div>
+        <div class="btn-row">
+          <button type="submit" class="btn btn-main" id="addScheduleBtn">일정 추가</button>
+          <button type="button" class="btn btn-line" id="cancelScheduleEdit" hidden>수정 취소</button>
+        </div>
+        <p class="state" id="scheduleState" role="status" aria-live="polite"></p>
+      </form>
+
+      <div class="card">
+        <h2>일정 보기</h2>
+        <p class="summary-line" id="scheduleSummary"></p>
+        <div class="chip-row" role="group" aria-label="일정 보기 방식">
+          <button type="button" class="chip is-active" id="scheduleViewList" aria-pressed="true">목록</button>
+          <button type="button" class="chip" id="scheduleViewMonth" aria-pressed="false">월간</button>
+        </div>
+        <div class="item-list" id="scheduleList"></div>
+        <div id="scheduleCalendar" hidden>
+          <div class="cal-head">
+            <button type="button" class="btn btn-line btn-small" id="calPrev" aria-label="이전 달">←</button>
+            <p class="cal-label" id="calLabel" aria-live="polite"></p>
+            <button type="button" class="btn btn-line btn-small" id="calNext" aria-label="다음 달">→</button>
+          </div>
+          <div class="cal-grid" id="calGrid"></div>
+          <div class="item-list" id="scheduleDayList"></div>
+        </div>
+        <div class="btn-row"><button type="button" class="btn btn-line btn-small" id="clearScheduleSamples" hidden>예시 일정 비우기</button></div>
+        <p class="hint">‘(예시)’ 일정은 요약 숫자·CSV·시트에 들어가지 않습니다. 비우면 되돌릴 수 없습니다. 예시를 실제 일정으로 쓰려면 [수정]에서 제목의 ‘(예시)’를 지우고 저장하세요.</p>
+      </div>
+
+      <div class="card">
+        <h2>운영 보드 백업</h2>
+        <p>일정·자료실과 수강생 상태·출석·운영 메모를 한 파일로 보관합니다. 이 브라우저에만 있으니 바뀔 때마다 내보내세요. 수강생 메모가 들어 있으니 다른 사람에게 보내지 마세요.</p>
+        <div class="btn-row">
+          <button type="button" class="btn btn-main" id="exportOpsJson">운영 보드 JSON 내보내기</button>
+          <label class="btn btn-line file-btn">운영 보드 JSON 가져오기<input type="file" id="importOpsFile" accept=".json,application/json"></label>
+          <button type="button" class="btn btn-line" id="scheduleCsvDownloadBtn">일정 CSV 내려받기</button>
+          <button type="button" class="btn btn-line" id="scheduleCsvImportBtn">일정 CSV 가져오기</button>
+          <button type="button" class="btn btn-line" id="undoOpsImport" hidden>가져오기 전으로 되돌리기</button>
+        </div>
+        <p class="state" id="opsBackupState" role="status" aria-live="polite"></p>
+        <p class="hint">JSON을 가져오면 지금 운영 보드가 파일 내용으로 바뀝니다. 수강생 대장·제출·피드백은 바뀌지 않습니다. CSV는 같은 일정ID만 바꾸고 나머지는 더합니다.</p>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-resources" role="tabpanel" aria-labelledby="tabBtnResources" hidden>
+      <div class="card">
+        <h2>자료실</h2>
+        <p><span class="badge badge-internal">내부 준비 전용 · 가처분 결정 전 외부 비공개</span></p>
+        <p class="hint">교재·시·드릴·서식·참고 링크를 모아 두는 강사 내부 자료함입니다. ‘수강생 배포 예정’ 표시도 가처분 결정 전에는 실제로 배포하지 않습니다.</p>
+        <p class="summary-line" id="resourceSummary"></p>
+        <div class="field"><label for="resourceSearch">자료 검색</label><input type="search" id="resourceSearch" autocomplete="off" placeholder="제목·내용·태그 검색"></div>
+        <div class="chip-row" id="resourceChips" role="group" aria-label="자료 분류">
+          <button type="button" class="chip is-active" data-category="ALL" aria-pressed="true">전체</button>
+          <button type="button" class="chip" data-category="교재·커리큘럼" aria-pressed="false">교재·커리큘럼</button>
+          <button type="button" class="chip" data-category="낭송시(퍼블릭 도메인)" aria-pressed="false">낭송시(퍼블릭 도메인)</button>
+          <button type="button" class="chip" data-category="발음·호흡 드릴" aria-pressed="false">발음·호흡 드릴</button>
+          <button type="button" class="chip" data-category="양식·안내문" aria-pressed="false">양식·안내문</button>
+          <button type="button" class="chip" data-category="영상·참고링크" aria-pressed="false">영상·참고링크</button>
+        </div>
+        <p class="state" id="resourceListState" role="status" aria-live="polite"></p>
+        <div class="item-list" id="resourceList"></div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-line" id="resourceCsvDownloadBtn">자료 CSV 내려받기</button>
+          <button type="button" class="btn btn-line" id="resourceCsvImportBtn">자료 CSV 가져오기</button>
+          <button type="button" class="btn btn-line" id="clearResourceSamples" hidden>예시 자료 비우기</button>
+        </div>
+        <p class="hint">‘(예시)’ 자료는 CSV와 시트에 들어가지 않습니다. 비우면 되돌릴 수 없습니다. 자료실 백업은 ⑥ 탭의 [운영 보드 JSON 내보내기]에 함께 들어갑니다.</p>
+      </div>
+
+      <form class="card" id="resourceForm" novalidate>
+        <h2 id="resourceFormTitle">자료 추가</h2>
+        <div class="grid-2">
+          <div class="field"><label for="rsTitle">제목</label><input type="text" id="rsTitle" maxlength="80" autocomplete="off" placeholder="예: 1주차 발음 연습표"></div>
+          <div class="field"><label for="rsCategory">분류</label><select id="rsCategory"><option value="교재·커리큘럼">교재·커리큘럼</option><option value="낭송시(퍼블릭 도메인)">낭송시(퍼블릭 도메인)</option><option value="발음·호흡 드릴">발음·호흡 드릴</option><option value="양식·안내문">양식·안내문</option><option value="영상·참고링크">영상·참고링크</option></select></div>
+        </div>
+        <div class="field"><label for="rsUrl">링크 (선택)</label><input type="text" id="rsUrl" inputmode="url" maxlength="2000" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="https://… 또는 ./docs/…"></div>
+        <div class="field"><label for="rsBody">내용 (선택)</label><textarea id="rsBody" rows="3" maxlength="2000" placeholder="로컬 메모·텍스트 스니펫"></textarea></div>
+        <div class="grid-2">
+          <div class="field"><label for="rsCohort">기수 (선택)</label><input type="text" id="rsCohort" maxlength="20" autocomplete="off" placeholder="예: 2612"></div>
+          <div class="field"><label for="rsWeek">주차 (선택)</label><input type="text" id="rsWeek" maxlength="20" autocomplete="off" placeholder="예: 1주차 또는 공통"></div>
+        </div>
+        <div class="field"><label for="rsVisibility">공개범위</label><select id="rsVisibility"><option value="내부 전용">내부 전용</option><option value="수강생 배포 예정">수강생 배포 예정</option></select></div>
+        <div class="btn-row">
+          <button type="submit" class="btn btn-main" id="addResourceBtn">자료 추가</button>
+          <button type="button" class="btn btn-line" id="cancelResourceEdit" hidden>수정 취소</button>
+        </div>
+        <p class="state" id="resourceState" role="status" aria-live="polite"></p>
+      </form>
     </section>
   </main>
 </body>

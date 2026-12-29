@@ -41,3 +41,88 @@
 .badge-internal { display: inline-block; margin-left: 6px; padding: 2px 12px; border: 1px solid var(--warn); border-radius: 999px; font-size: 15px; font-weight: 700; color: var(--warn); vertical-align: middle; }
 .internal-template { border-color: var(--gold-soft); }
 .internal-template .field { margin-top: 14px; }
+
+/* ---------- 내부 운영 보드(요약·탭 7개·⑥ 일정·⑦ 자료실) ---------- */
+input[type="date"], input[type="time"], input[type="search"] { width: 100%; min-width: 0; max-width: 100%; min-height: 54px; padding: 12px 14px; font: 400 18px/1.6 var(--sans); color: var(--ink); background: var(--bg); border: 1.5px solid var(--input-line); border-radius: 12px; }
+
+.ops-overview { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 20px; }
+.ops-stat { padding: 12px 18px; background: var(--bg-2); border: 1px solid var(--line); border-radius: 14px; }
+.ops-stat span { display: block; font-size: 16px; color: var(--ink); }
+.ops-stat strong { font: 800 26px/1.4 var(--serif); color: var(--forest); }
+
+.admin-main .tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.admin-main .tab, .admin-main .tab:nth-last-child(-n+2) { grid-column: auto; font-size: 17px; padding-inline: 6px; }
+
+.filter-row { display: grid; grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr)); gap: 0 20px; }
+.table-scroll { max-width: 100%; overflow-x: auto; }
+.cell-stack { display: grid; gap: 6px; justify-items: start; min-width: 0; }
+.note-cell { min-width: 150px; }
+.student-memo, .item-text { white-space: pre-wrap; }
+.student-memo { font-size: 16px; color: var(--muted); }
+.data-table select { min-height: 48px; padding: 8px 10px; font-size: 17px; }
+
+.hint + .summary-line, .state:not(:empty) + .item-list { margin-top: 14px; }
+.card > p > .badge-internal:only-child { margin: 0 0 8px; }
+
+.chip-row { display: flex; flex-wrap: wrap; gap: 10px; margin-block: 14px; }
+.chip-row .chip { padding: 8px 18px; font-size: 17px; }
+.item-list { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+.ops-item { display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr); padding: 18px 20px; border: 1px solid var(--input-line); border-radius: 14px; }
+.ops-item h3 { font-size: 21px; }
+.ops-item .text-link { justify-self: start; }
+.item-text { padding: 12px 16px; background: var(--bg-2); border-radius: 10px; }
+.item-date { font-weight: 700; color: var(--forest); }
+.upcoming-item { margin-top: 12px; border: 2px solid var(--gold-2); }
+.type-badge, .visibility-badge, .sample-badge { display: inline-block; padding: 2px 12px; border: 1px solid var(--input-line); border-radius: 8px; font-size: 16px; font-weight: 700; color: var(--forest); background: var(--bg-2); }
+.type-badge[data-type="마감"] { color: var(--warn); border-color: var(--warn); }
+.type-badge[data-type="리허설"] { color: var(--gold); border-color: var(--gold); background: var(--paper); }
+.type-badge[data-type="수업"] { color: var(--btn-text); border-color: var(--btn); background: var(--btn); }
+.visibility-badge.is-internal { color: var(--warn); border-color: var(--warn); background: var(--paper); }
+.visibility-badge.is-share { color: var(--ok); border-color: var(--ok); background: var(--paper); }
+.sample-badge { border-style: dashed; color: var(--muted); background: transparent; }
+.status-badge[data-status="진행"], .status-badge[data-status="예정"] { border-color: var(--ok); color: var(--ok); }
+.status-badge[data-status="완료"], .status-badge[data-status="수료"] { background: var(--btn); border-color: var(--btn); color: var(--btn-text); }
+.status-badge[data-status="보류"] { border-color: var(--warn); color: var(--warn); }
+
+.cal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-block: 8px 12px; }
+.cal-label { font: 800 23px/1.4 var(--serif); color: var(--forest); }
+.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-bottom: 18px; }
+.cal-weekday { text-align: center; font-size: 15px; font-weight: 700; color: var(--muted); }
+.cal-cell { display: flex; flex-direction: column; align-items: stretch; gap: 3px; min-width: 0; min-height: 104px; padding: 6px; overflow: hidden; font: 400 14px/1.35 var(--sans); text-align: left; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+.cal-cell:hover { border-color: var(--gold); }
+.cal-cell.is-outside { background: transparent; }
+.cal-cell.is-outside .cal-day { font-weight: 400; color: var(--muted); }
+.cal-cell.is-today .cal-day { align-self: flex-start; min-width: 28px; padding: 1px 6px; text-align: center; color: var(--btn-text); background: var(--btn); border-radius: 999px; }
+.cal-cell.is-selected { border: 2px solid var(--gold); padding: 5px; background: var(--bg-2); }
+.cal-day { font-size: 15px; font-weight: 700; }
+.cal-title { overflow: hidden; padding-left: 5px; border-left: 3px solid var(--gold-2); white-space: nowrap; text-overflow: ellipsis; }
+.cal-title[data-type="마감"] { border-color: var(--warn); }
+.cal-title[data-type="수업"] { border-color: var(--ok); }
+.cal-more { font-weight: 700; color: var(--muted); }
+.cal-count { display: none; }
+
+@media (min-width: 821px) {
+  /* 수정할 때 칸이 눌리지 않게 하고, 넘치면 표 안에서만 옆으로 민다 */
+  #studentTable td[data-label="기수"] { white-space: nowrap; }
+  #studentTable .row-actions .btn { white-space: nowrap; }
+  #studentTable input[data-edit] { min-width: 96px; padding-inline: 8px; }
+  #studentTable input[data-edit="contact"] { min-width: 136px; }
+}
+@media (min-width: 1160px) {
+  .admin-main .tabs { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+}
+@media (max-width: 820px) {
+  .ops-overview { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .ops-stat { padding: 10px 14px; }
+  .admin-main .tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .admin-main .tab:last-child { grid-column: 1 / -1; }
+  .filter-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }
+  .filter-row .field { margin-block: 8px; }
+  .filter-row .field:first-child { grid-column: 1 / -1; }
+  .cal-grid { gap: 2px; }
+  .cal-cell { min-height: 58px; padding: 4px 2px; align-items: center; text-align: center; font-size: 13px; }
+  .cal-cell.is-selected { padding: 3px 1px; }
+  .cal-cell.is-today .cal-day { align-self: center; }
+  .cal-title, .cal-more { display: none; }
+  .cal-count { display: block; font-weight: 700; color: var(--gold); white-space: nowrap; }
+}

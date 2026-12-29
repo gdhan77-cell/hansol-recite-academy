@@ -25,19 +25,22 @@
 | 포털: 내 피드백 | 가져오기, 요약, 점수 표 |
 | 포털: 내 기록 | JSON 백업·복원 |
 | 강사 ① | 코드 발급, 안내 문안, 발급 목록 |
-| 강사 ② | 입금 확인, 기수 필터, 수정·삭제·직접 추가, JSON 백업 |
+| 강사 위쪽 요약 | 총 수강생, 진행 중, 검토 대기 과제, 이번 주(월~일) 일정 |
+| 강사 ② | 입금 확인, 검색, 기수·상태 필터, 출석·운영 메모, 수정·삭제·직접 추가, JSON 백업, `students-ops.csv` |
 | 강사 ③ | 다섯 기준 점수와 코멘트, 블록·짧은 코드, 기록 |
 | 강사 ④ | 제출 접수, 검토함, 상태(제출됨 → 검토중 → 피드백 완료), 피드백 연결 |
-| 강사 ⑤ | 웹앱 설정, 연결 확인, 보내기, 가져오기, CSV 왕복 |
+| 강사 ⑤ | 웹앱 설정, 연결 확인, 보내기, 가져오기, CSV 왕복(표 여섯 개) |
+| 강사 ⑥ | 일정 추가·수정·완료, 앞으로 7일, 목록·월간 보기, CSV, 운영 보드 JSON (내부 준비 전용) |
+| 강사 ⑦ | 자료 추가·수정, 분류·검색, 링크·내용 복사, CSV (내부 준비 전용) |
 
 ## 모듈 구조
 
 - `js/data` 상수와 커리큘럼
 - `js/core` DOM이 없는 순수 모듈. 상태를 받아 새 상태를 돌려주며 원본을 바꾸지 않는다.
-  - `textcode.js` HSF1·HSS1 공통 부호화, `csv.js` 표 네 개의 열과 변환, `sheets.js` 웹앱 요청과 응답, `progress.js` 진행 계산
+  - `textcode.js` HSF1·HSS1 공통 부호화, `csv.js` 표 여섯 개의 열과 변환, `sheets.js` 웹앱 요청과 응답, `progress.js` 진행 계산, `ops-store.js` 일정·자료·수강생 운영 메타
 - `sheets-template/apps-script-bridge.gs` 구글 시트 쪽 스크립트. 열 정의는 `csv.js`와 같고 테스트가 대조한다.
 - `js/dom.js` 복사·문자·탭·테마·파일 도우미
-- `js/academy.js`, `js/admin/studio.js` 화면 연결. 저장은 각 파일의 `commit()` 한 곳에서만 한다.
+- `js/academy.js`, `js/admin/studio.js` 화면 연결. 저장은 `academy.js`의 `commit()`과 `studio.js`의 `save()` 한 곳에서만 한다. `js/admin/ops-ui.js`는 ⑥·⑦ 화면을 그린다.
 
 ## 데이터
 
@@ -45,6 +48,7 @@
 |---|---|
 | `hansol_academy_v1` | profile, progress(done·memo·rubric), submissions(id·code·name·selfChecks·status 포함), feedback |
 | `hansol_academy_admin_v1` | students, submissions, feedback(feedbackId·savedAt 포함), settings(webAppUrl·token), seq |
+| `hansol_academy_ops_v1` | schedule, resources, studentMeta(수강코드별 status·attendance·memo), seeded, seq. 강사 화면 전용이며 대장과 섞지 않는다 |
 | `hansol_academy_theme` | `dark` 또는 `light` |
 
 - 수강코드: `HSA-기수-일련번호4-체크3`

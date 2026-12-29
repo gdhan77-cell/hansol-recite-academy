@@ -1,6 +1,7 @@
-// 강사 스튜디오 진입점: 수강코드 발급·수강생 대장·피드백 만들기·제출 검토·시트 연동·백업.
+// 강사 스튜디오 진입점: 수강코드 발급·수강생 대장·피드백 만들기·제출 검토·시트 연동·백업. ⑥ 일정과 ⑦ 자료실은 ops-ui.js.
 import { CURRICULUM } from "../data/curriculum.js";
 import { OPEN_TEMPLATE } from "./internal.js";
+import { createOpsUi } from "./ops-ui.js";
 import { makeDatedId, validateCode } from "../core/codes.js";
 import { TABLES, csvToRecords, tableToCsv } from "../core/csv.js";
 import { buildFeedback, encodeFeedbackBlock, encodeFeedbackShort, feedbackKey, scoreAverage } from "../core/feedback.js";
@@ -10,35 +11,59 @@ import { offlineNotice, runPing, runPull, runPush, toSyncPayload } from "../core
 import { STATUS, decodeSubmission, encodeSubmissionShort } from "../core/submission.js";
 import {
   ADMIN_KEY, addStudent, completeSubmissions, deleteFeedbackRecord, deleteStudent, deleteSubmission, exportAdminBackup,
-  feedbackProgressLabel, feedbackTargets, filterStudents, filterSubmissions, loadAdminState, mergePulledState,
+  feedbackProgressLabel, feedbackTargets, filterSubmissions, loadAdminState, mergePulledState,
   normalizePulled, normalizeSettings, parseAdminBackup, receiveSubmission, saveAdminState, saveFeedbackRecord,
   setSubmissionStatus, studentsToCsv, summarizeAdmin, summarizeSubmissions, updateStudent,
 } from "../core/admin-store.js";
+import {
+  OPS_KEY, STUDENT_OPS_FILE, STUDENT_STATUSES, deleteStudentMeta, exportOpsBackup, filterStudentRows, getStudentMeta, loadOpsState,
+  mergePulledOpsState, mergeStudentOps, normalizePulledOps, parseOpsBackup, parseStudentOpsCsv, saveOpsState, seedOps, setStudentMeta,
+  studentOpsToCsv, summarizeOps, toOpsSyncPayload,
+} from "../core/ops-store.js";
 import {
   $, bindCopyNumber, bindSmsLink, bindTextFile, copyWithState, downloadFile, el,
   initTabs, initTheme, safeStorage, setState, showInputError,
 } from "../dom.js";
 
 let state = loadAdminState(safeStorage);
+let ops = loadOpsState(safeStorage);
+const saved = { admin: true, ops: true }; // 마지막 저장이 됐는지
 let issuedId = "";      // 지금 안내 문안이 가리키는 수강생
 let editingId = "";     // 표에서 수정 중인 수강생
 let madeFeedback = null; // 마지막으로 만든 피드백(입력을 고치면 비움)
-let beforeImport = null; // 가져오기 직전 대장. 다른 저장이 생기면 비운다
+let beforeImport = null; // 가져오기 직전의 { admin, ops }. 다른 저장이 생기면 비운다
 let targetId = "";       // [피드백 만들기]로 고른 제출
 let openTab = null;
 
 const COPY_FAIL = "복사하지 못했어요. 위 문안을 길게 눌러 직접 복사해 주세요.";
 const SMS_STATUS = "문자 앱을 열고 있어요. 문안도 복사해 두었으니, 앱이 안 열리거나 내용이 비면 수강생과의 대화방에 붙여넣어 보내 주세요.";
 
-/** 대장을 바꾸는 유일한 길. undo를 넘기면 그 상태로 되돌리는 버튼을 보여 준다. */
-function commit(next, undo = null) {
-  state = next;
+const UNDO_BUTTONS = ["undoAdminImport", "undoSheetBtn", "undoOpsImport"];
+const snapshot = () => ({ admin: state, ops });
+
+function setUndo(undo) {
   beforeImport = undo;
-  for (const id of ["undoAdminImport", "undoSheetBtn"]) $(id).hidden = !undo;
-  const ok = saveAdminState(safeStorage, state);
-  $("storageWarn").textContent = ok ? "" : "이 브라우저에 저장하지 못했어요. 화면을 닫기 전에 ② 탭에서 대장 JSON을 내보내 주세요.";
+  for (const id of UNDO_BUTTONS) $(id).hidden = !undo;
+}
+
+/** 대장과 운영 보드를 바꾸는 유일한 길. 넘긴 쪽만 저장한다. undo를 넘기면 그 상태로 되돌리는 버튼을 보여 준다. */
+function save(next, undo = null) {
+  if (next.admin) {
+    state = next.admin;
+    saved.admin = saveAdminState(safeStorage, state);
+  }
+  if (next.ops) {
+    ops = next.ops;
+    saved.ops = saveOpsState(safeStorage, ops);
+  }
+  setUndo(undo);
+  $("storageWarn").textContent = saved.admin && saved.ops ? ""
+    : "이 브라우저에 저장하지 못했어요. 화면을 닫기 전에 ② 탭의 대장 JSON과 ⑥ 탭의 운영 보드 JSON을 내보내 주세요.";
   renderAll();
 }
+const commit = (admin, undo) => save({ admin }, undo);
+const commitOps = (next, undo) => save({ ops: next }, undo);
+const opsUi = createOpsUi({ getOps: () => ops, commitOps });
 
 const findStudent = (code) => state.students.find((s) => s.code === code);
 const cell = (label, className, ...children) => el("td", { "data-label": label, class: className }, ...children);
@@ -137,7 +162,16 @@ function studentRow(s) {
   };
   const input = (key, label) => el("input", { type: "text", value: s[key], maxlength: key === "expiryLabel" ? 40 : 20, "aria-label": label, "data-edit": key });
 
+  const meta = getStudentMeta(ops, s.code);
   const name = editing ? input("name", "이름") : s.name;
+  const status = editing
+    ? el("select", { "aria-label": "상태", "data-edit": "status" }, ...STUDENT_STATUSES.map((text) => el("option", { value: text, text })))
+    : el("span", { class: "status-badge", "data-status": meta.status, text: meta.status });
+  if (editing) status.value = meta.status;
+  const metaInput = (key, label, maxlength) => el("input", { type: "text", value: meta[key], maxlength, placeholder: label, "aria-label": label, "data-edit": key });
+  const attendance = editing ? metaInput("attendance", "출석 메모", 200) : el("span", { text: meta.attendance || "—" });
+  const memo = editing ? metaInput("memo", "운영 메모", 300) : meta.memo ? el("span", { class: "student-memo", text: meta.memo }) : null;
+  const shownMemo = editing ? memo.value : "";
   // 자동 등록된 수강생은 기수가 비어 있어 이때만 채울 수 있다
   const cohort = editing && !s.cohort
     ? el("input", { type: "text", value: validateCode(s.code).cohort, maxlength: 5, "aria-label": "기수", "data-edit": "cohort" })
@@ -149,7 +183,13 @@ function studentRow(s) {
     action("저장", () => {
       if (!name.value.trim()) return showInputError($("studentState"), name, "이름을 입력해 주세요.");
       editingId = "";
-      commit(updateStudent(state, s.id, { name: name.value, cohort: cohort.value, contact: contact.value, expiryLabel: expiry.value }));
+      const patch = { status: status.value, attendance: attendance.value };
+      // 한 줄 입력칸은 줄바꿈을 지우므로, 손대지 않은 메모는 원래 글을 지킨다
+      if (memo.value !== shownMemo) patch.memo = memo.value;
+      save({
+        admin: updateStudent(state, s.id, { name: name.value, cohort: cohort.value, contact: contact.value, expiryLabel: expiry.value }),
+        ops: setStudentMeta(ops, s.code, patch),
+      });
       setState($("studentState"), "수강생 정보를 고쳤어요.", "ok");
     });
     action("취소", () => {
@@ -163,31 +203,37 @@ function studentRow(s) {
       document.querySelector('#studentTable [data-edit="name"]')?.focus();
     });
     action("삭제", () => {
-      if (!window.confirm(`${s.name} 님(${s.code})을 대장에서 지울까요?\n이미 보낸 수강코드는 계속 쓸 수 있고, 제출과 피드백 기록은 ③·④ 탭에 남습니다.`)) return;
-      commit(deleteStudent(state, s.id));
+      if (!window.confirm(`${s.name} 님(${s.code})을 대장에서 지울까요?\n이미 보낸 수강코드는 계속 쓸 수 있고, 제출과 피드백 기록은 ③·④ 탭에 남습니다.\n상태·출석·운영 메모는 함께 지워집니다.`)) return;
+      save({ admin: deleteStudent(state, s.id), ops: deleteStudentMeta(ops, s.code) });
       setState($("studentState"), `${s.name} 님을 대장에서 지웠어요.`);
     });
   }
   return el("tr", {},
-    cell("이름", "", name), cell("수강코드", "code-cell", s.code), cell("기수", "", cohort), cell("연락처", "", contact),
+    cell("이름", "", el("div", { class: "cell-stack" }, name, status)), cell("수강코드", "code-cell", s.code), cell("기수", "", cohort), cell("연락처", "", contact),
     cell("입금 확인", "", paidToggle(s)), cell("수강 기간", "", expiry),
-    cell("피드백", "", feedbackProgressLabel(state, s.code)), cell("관리", "", actions));
+    cell("피드백", "", feedbackProgressLabel(state, s.code)),
+    cell("출석·메모", "note-cell", el("div", { class: "cell-stack" }, attendance, memo)), cell("관리", "", actions));
 }
 
 function renderStudents() {
   const sum = summarizeAdmin(state);
-  $("studentSummary").textContent = `총 ${sum.total}명 · 입금 확인 ${sum.paid}명 · 미확인 ${sum.unpaid}명`;
   const filter = $("cohortFilter");
   const chosen = sum.cohorts.includes(filter.value) ? filter.value : "ALL";
   filter.replaceChildren(el("option", { value: "ALL", text: "전체" }), ...sum.cohorts.map((c) => el("option", { value: c, text: c })));
   filter.value = chosen;
-  $("studentRows").replaceChildren(...filterStudents(state, chosen).reverse().map(studentRow));
-  $("studentTable").hidden = sum.total === 0;
-  $("studentEmpty").hidden = sum.total > 0;
+  const rows = filterStudentRows(state.students, ops, { cohort: chosen, status: $("studentStatusFilter").value, query: $("studentSearch").value });
+  $("studentSummary").textContent = `총 ${sum.total}명 · 입금 확인 ${sum.paid}명 · 미확인 ${sum.unpaid}명 · 진행 ${summarizeOps(state, ops).activeStudents}명`
+    + (rows.length < sum.total ? ` · 찾은 수강생 ${rows.length}명` : "");
+  $("studentRows").replaceChildren(...rows.reverse().map(studentRow));
+  $("studentTable").hidden = rows.length === 0;
+  $("studentEmpty").hidden = rows.length > 0;
+  $("studentEmpty").textContent = sum.total ? "조건에 맞는 수강생이 없어요." : "아직 등록된 수강생이 없어요. ① 탭에서 수강코드를 먼저 만들어 보세요.";
 }
 
 function initStudents() {
   $("cohortFilter").addEventListener("change", renderStudents);
+  $("studentStatusFilter").addEventListener("change", renderStudents);
+  $("studentSearch").addEventListener("input", renderStudents);
   const fields = { name: $("sName"), cohort: $("sCohort"), code: $("sCode") };
   $("studentForm").addEventListener("submit", (e) => {
     e.preventDefault();
@@ -415,10 +461,12 @@ function initReview() {
 
 /* ---------- ⑤ 시트 연동 ---------- */
 
-/** CSV 결과는 ④·⑤ 탭 어디서 눌렀든 보이도록 두 곳에 적는다. */
+/** CSV 결과는 어느 탭에서 눌렀든 보이도록 ④~⑦ 탭에 모두 적는다. */
 function reportTables(message, kind) {
   setState($("sheetState"), message, kind);
   setState($("reviewState"), message, kind);
+  setState($("opsBackupState"), message, kind);
+  setState($("resourceListState"), message, kind);
 }
 
 function initCsv() {
@@ -427,10 +475,13 @@ function initCsv() {
     submissions: () => state.submissions,
     feedback: () => state.feedback,
     curriculum: () => CURRICULUM,
+    schedule: () => toOpsSyncPayload(ops).schedule,
+    resources: () => toOpsSyncPayload(ops).resources,
   };
   const downloads = {
     csvStudentsBtn: "students", csvSubmissionsBtn: "submissions", csvFeedbackBtn: "feedback", csvCurriculumBtn: "curriculum",
     exportSubmissionsCsv: "submissions", exportFeedbackCsv: "feedback",
+    csvScheduleBtn: "schedule", csvResourcesBtn: "resources", scheduleCsvDownloadBtn: "schedule", resourceCsvDownloadBtn: "resources",
   };
   for (const [id, table] of Object.entries(downloads)) {
     $(id).addEventListener("click", () => {
@@ -438,7 +489,13 @@ function initCsv() {
       reportTables(`${TABLES[table].file} 파일을 내려받았어요.`, "ok");
     });
   }
-  for (const [id, table] of [["impStudentsFile", "students"], ["impSubmissionsFile", "submissions"], ["impFeedbackFile", "feedback"]]) {
+  $("scheduleCsvImportBtn").addEventListener("click", () => $("impScheduleFile").click());
+  $("resourceCsvImportBtn").addEventListener("click", () => $("impResourcesFile").click());
+  const uploads = {
+    impStudentsFile: "students", impSubmissionsFile: "submissions", impFeedbackFile: "feedback",
+    impScheduleFile: "schedule", impResourcesFile: "resources",
+  };
+  for (const [id, table] of Object.entries(uploads)) {
     bindTextFile($(id), (text) => {
       const parsed = csvToRecords(table, text);
       if (!parsed.ok) return reportTables(parsed.error, "warn");
@@ -447,11 +504,17 @@ function initCsv() {
   }
 }
 
-/** 밖에서 온 표를 대장에 합치고 결과를 알린다. */
+/** 밖에서 온 표를 대장과 운영 보드에 합치고 결과를 알린다. */
 function absorb(data, describe) {
-  const { count, skipped } = normalizePulled(data);
-  if (count) commit(mergePulledState(state, data), state);
-  reportTables(describe(count) + (skipped ? ` 읽을 수 없는 ${skipped}건은 건너뛰었어요. 수강코드와 빈칸을 확인해 주세요.` : ""), skipped ? "warn" : "ok");
+  const admin = normalizePulled(data);
+  const board = normalizePulledOps(data);
+  const next = {};
+  if (admin.count) next.admin = mergePulledState(state, data);
+  if (board.count) next.ops = mergePulledOpsState(ops, data);
+  if (admin.count + board.count) save(next, snapshot());
+  const skipped = admin.skipped + board.skipped;
+  const tips = (admin.skipped ? " 수강코드와 빈칸을 확인해 주세요." : "") + (board.skipped ? " 날짜·시간·제목·링크를 확인해 주세요." : "");
+  reportTables(describe(admin.count + board.count) + (skipped ? ` 읽을 수 없는 ${skipped}건은 건너뛰었어요.${tips}` : ""), skipped ? "warn" : "ok");
 }
 
 function renderSheetMode() {
@@ -495,7 +558,7 @@ function initSheets() {
   const show = (result) => setState($("sheetState"), result.message, result.ok ? "ok" : "warn");
 
   connect("sheetPingBtn", "연결을 확인하고 있어요…", async (url) => show(await runPing(url, fetchImpl)));
-  connect("sheetPushBtn", "시트로 보내고 있어요…", async (url, token) => show(await runPush(url, token, toSyncPayload(state), fetchImpl)));
+  connect("sheetPushBtn", "시트로 보내고 있어요…", async (url, token) => show(await runPush(url, token, toSyncPayload(state, ops), fetchImpl)));
   connect("sheetPullBtn", "시트에서 가져오고 있어요…", async (url, token) => {
     const result = await runPull(url, token, fetchImpl);
     if (!result.ok) return show(result);
@@ -523,14 +586,39 @@ function initBackup() {
     if (!parsed.ok) return report(parsed.error, "warn");
     editingId = "";
     // 백업에는 연결 설정이 없으므로 지금 설정을 지킨다
-    commit({ ...parsed.admin, settings: state.settings }, state);
+    commit({ ...parsed.admin, settings: state.settings }, snapshot());
     report(`대장을 불러왔어요. 수강생 ${state.students.length}명, 피드백 ${state.feedback.length}건입니다.`, "ok");
   });
-  for (const [id, tell] of [["undoAdminImport", report], ["undoSheetBtn", reportTables]]) {
+  $("exportStudentOpsCsv").addEventListener("click", () => {
+    downloadFile(STUDENT_OPS_FILE, studentOpsToCsv(state.students, ops), "text/csv;charset=utf-8");
+    report("상태·출석 CSV를 내려받았어요.", "ok");
+  });
+  bindTextFile($("importStudentOpsFile"), (text) => {
+    const parsed = parseStudentOpsCsv(text);
+    if (!parsed.ok) return report(parsed.error, "warn");
+    const merged = mergeStudentOps(ops, state.students, parsed.records);
+    if (merged.count) commitOps(merged.ops, snapshot());
+    report(`${STUDENT_OPS_FILE}에서 ${merged.count}명의 상태·출석·메모를 가져왔어요.`
+      + (merged.skipped ? ` 대장에 없는 수강코드 ${merged.skipped}건은 건너뛰었어요.` : ""), merged.skipped ? "warn" : "ok");
+  });
+
+  const reportOps = (message, kind) => setState($("opsBackupState"), message, kind);
+  $("exportOpsJson").addEventListener("click", () => {
+    downloadFile(`hansol-academy-ops-${compactDate()}.json`, JSON.stringify(exportOpsBackup(ops), null, 2), "application/json");
+    reportOps("운영 보드 파일을 내려받았어요. 잘 보관해 주세요.", "ok");
+  });
+  bindTextFile($("importOpsFile"), (text) => {
+    const parsed = parseOpsBackup(text);
+    if (!parsed.ok) return reportOps(parsed.error, "warn");
+    // 불러온 보드에 예시가 다시 들어가지 않게 한다
+    commitOps({ ...parsed.ops, seeded: true }, snapshot());
+    reportOps(`운영 보드를 불러왔어요. 일정 ${ops.schedule.length}건, 자료 ${ops.resources.length}건입니다.`, "ok");
+  });
+  for (const [id, tell] of [["undoAdminImport", report], ["undoSheetBtn", reportTables], ["undoOpsImport", reportOps]]) {
     $(id).addEventListener("click", () => {
       if (!beforeImport) return;
-      commit(beforeImport);
-      tell("가져오기 전 대장으로 되돌렸어요.", "ok");
+      save(beforeImport);
+      tell("가져오기 전 대장으로 되돌렸어요. 운영 보드도 함께 되돌렸어요.", "ok");
     });
   }
 }
@@ -549,7 +637,16 @@ function initOpenTemplate() {
 
 /* ---------- 시작 ---------- */
 
+function renderOverview() {
+  const sum = summarizeOps(state, ops);
+  $("ovStudents").textContent = `${sum.totalStudents}명`;
+  $("ovActive").textContent = `${sum.activeStudents}명`;
+  $("ovPending").textContent = `${sum.pendingReview}건`;
+  $("ovWeek").textContent = `${sum.weekSchedule}건`;
+}
+
 function renderAll() {
+  renderOverview();
   renderIssued();
   renderCodeList();
   renderStudents();
@@ -557,6 +654,7 @@ function renderAll() {
   renderHistory();
   renderReview();
   renderSheetMode();
+  opsUi.render();
 }
 
 initTheme($("themeToggle"));
@@ -566,6 +664,8 @@ openTab = initTabs([
   ["tabBtnFeedback", "panel-feedback"],
   ["tabBtnReview", "panel-review"],
   ["tabBtnSheets", "panel-sheets"],
+  ["tabBtnSchedule", "panel-schedule"],
+  ["tabBtnResources", "panel-resources"],
 ]);
 initCodes();
 initStudents();
@@ -575,15 +675,17 @@ initCsv();
 initSheets();
 initBackup();
 initOpenTemplate();
-renderAll();
+opsUi.init();
+if (ops.seeded) renderAll();
+else commitOps(seedOps(ops, new Date())); // 처음 한 번만 예시와 참고 자료를 넣는다
 
-// 다른 탭에서 대장이 바뀌면 이 탭도 최신 내용으로 맞춰 덮어쓰기를 막는다
+// 다른 탭에서 대장이나 운영 보드가 바뀌면 이 탭도 최신 내용으로 맞춰 덮어쓰기를 막는다
 window.addEventListener("storage", (e) => {
-  if (e.key !== ADMIN_KEY && e.key !== null) return;
+  if (![ADMIN_KEY, OPS_KEY, null].includes(e.key)) return;
   state = loadAdminState(safeStorage);
+  ops = loadOpsState(safeStorage);
   // 되돌리기는 이 탭의 가져오기 직전 상태라, 다른 탭이 저장한 뒤에는 쓰지 않는다
-  beforeImport = null;
-  for (const id of ["undoAdminImport", "undoSheetBtn"]) $(id).hidden = true;
+  setUndo(null);
   showSettings();
   renderAll();
 });

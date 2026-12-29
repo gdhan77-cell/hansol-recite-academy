@@ -2,6 +2,7 @@
 import { mergePulledState } from "./admin-store.js";
 import { SCORE_KEYS } from "./feedback.js";
 import { isPlainObject, normalizeSheetUrl } from "./format.js";
+import { toOpsSyncPayload } from "./ops-store.js";
 
 export { mergePulledState, normalizeSheetUrl };
 
@@ -26,18 +27,19 @@ export function buildListRequest(url, token) {
   return { method: "GET", url: `${url}?action=list&token=${encodeURIComponent(token)}` };
 }
 
-export function buildSyncRequest(url, token, { students, submissions, feedback }) {
+export function buildSyncRequest(url, token, { students, submissions, feedback, schedule, resources }) {
   return {
     method: "POST",
     url,
     // text/plain이라야 브라우저가 사전 확인 요청 없이 Apps Script로 보낸다
     headers: { "Content-Type": "text/plain;charset=utf-8" },
-    body: JSON.stringify({ token, action: "sync", payload: { students, submissions, feedback } }),
+    // 일정·자료가 없으면(undefined) 글로 바꿀 때 빠져 예전과 같은 요청이 된다
+    body: JSON.stringify({ token, action: "sync", payload: { students, submissions, feedback, schedule, resources } }),
   };
 }
 
-/** 대장을 시트 레코드 모양으로. 내부 번호와 저장 시각, 연결 설정은 보내지 않는다. */
-export function toSyncPayload(state) {
+/** 대장을 시트 레코드 모양으로. 내부 번호와 저장 시각, 연결 설정은 보내지 않는다. ops를 넘기면 일정·자료도 담는다(예시 제외). */
+export function toSyncPayload(state, ops) {
   return {
     students: state.students.map(({ code, name, cohort, contact, paid, createdAt, expiryLabel, note }) =>
       ({ code, name, cohort, contact, paid, createdAt, expiryLabel, note })),
@@ -48,6 +50,7 @@ export function toSyncPayload(state) {
       ...Object.fromEntries(SCORE_KEYS.map((k) => [k, f.scores[k]])),
       comment: f.comment, mentor: f.mentor, at: f.at,
     })),
+    ...(ops ? toOpsSyncPayload(ops) : {}),
   };
 }
 
@@ -101,7 +104,9 @@ export async function runPush(url, token, payload, fetchImpl, ms = TIMEOUT_MS) {
   const result = await run(url, buildSyncRequest(url, token, payload), fetchImpl, ms, MSG_PUSH);
   if (!result.ok) return result;
   const n = (key) => Number(result.data.counts?.[key]) || 0;
-  return { ...result, message: `시트로 보냈어요. (학생 ${n("students")} · 제출 ${n("submissions")} · 피드백 ${n("feedback")})` };
+  const { schedule, resources } = result.data.counts || {};
+  const extra = schedule === undefined && resources === undefined ? "" : ` · 일정 ${n("schedule")} · 자료 ${n("resources")}`;
+  return { ...result, message: `시트로 보냈어요. (학생 ${n("students")} · 제출 ${n("submissions")} · 피드백 ${n("feedback")}${extra})` };
 }
 
 /** 성공하면 data에 시트 내용이 들어 있다. 병합은 부르는 쪽에서 최신 대장에 한다. */

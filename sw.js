@@ -1,6 +1,6 @@
 // 정적 자산 캐시. 자산을 바꿔 올릴 때는 VERSION을 올린다.
 const PREFIX = "hansol-recite-academy-";
-const VERSION = "v2.0.0";
+const VERSION = "v2.1.0";
 const CACHE = PREFIX + VERSION;
 const CORE = [
   "./index.html",

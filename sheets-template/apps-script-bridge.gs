@@ -20,16 +20,25 @@ const CONFIG = {
     students:    { sheet: 'students',    key: '코드',     headers: ['코드','수강생명','기수','연락처','입금확인','발급일','만료','메모'] },
     submissions: { sheet: 'submissions', key: '제출ID',   headers: ['제출ID','수강코드','수강생명','주차','시제목','녹음링크','과제메모','자기점검','제출일','상태'] },
     feedback:    { sheet: 'feedback',    key: '피드백ID', headers: ['피드백ID','수강코드','수강생명','주차','호흡발성','표준발음','해석감정','휴지강약','완성도','코멘트','강사','작성일'] },
-    curriculum:  { sheet: 'curriculum',  key: '주차',     headers: ['주차','제목','부제','요약','학습목표','연습드릴','추천시','자기점검'] }
+    curriculum:  { sheet: 'curriculum',  key: '주차',     headers: ['주차','제목','부제','요약','학습목표','연습드릴','추천시','자기점검'] },
+    schedule:    { sheet: 'schedule',    key: '일정ID',   headers: ['일정ID','날짜','시간','종류','제목','기수','담당','상태','메모'] },
+    resources:   { sheet: 'resources',   key: '자료ID',   headers: ['자료ID','제목','분류','링크','내용','기수','주차','공개범위','메모'] }
   }
 };
+
+// ‘시트 준비’로 만드는 핵심 표. 일정·자료실 표는 처음 보내거나 CSV로 주고받을 때 만든다.
+const CORE_TABLES = ['students','submissions','feedback','curriculum'];
+const OPS_TABLES = ['schedule','resources'];
 
 // 시트 열 순서와 같은 영문 필드 이름
 const FIELDS = {
   students:    ['code','name','cohort','contact','paid','createdAt','expiryLabel','note'],
   submissions: ['id','code','name','week','poem','url','note','self','date','status'],
   feedback:    ['feedbackId','code','name','week','breath','pronunciation','interpretation','rhythm','finish','comment','mentor','at'],
-  curriculum:  ['week','title','subtitle','summary','goals','drills','poems','rubric']
+  curriculum:  ['week','title','subtitle','summary','goals','drills','poems','rubric'],
+  schedule:    ['id','date','time','type','title','cohort','owner','status','memo'],
+  // 자료의 주차는 ‘1주차’ 같은 글이라 숫자 열 week와 이름을 나눈다
+  resources:   ['id','title','category','url','body','cohort','weekTag','visibility','note']
 };
 const NUMBER_FIELDS = ['week','self','breath','pronunciation','interpretation','rhythm','finish'];
 const LIST_FIELDS = ['goals','drills','poems','rubric'];
@@ -69,9 +78,9 @@ function getBook_() {
   return CONFIG.SPREADSHEET_ID ? SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID) : SpreadsheetApp.getActive();
 }
 
-/** 4개 시트와 머리글을 준비한다. 있던 데이터는 그대로 두고, 머리글이 다르면 멈춘다. */
+/** 핵심 4개 시트와 머리글을 준비한다. 있던 데이터는 그대로 두고, 머리글이 다르면 멈춘다. */
 function setupSheets() {
-  Object.keys(CONFIG.TABLES).forEach(ensureSheet_);
+  CORE_TABLES.forEach(ensureSheet_);
 }
 
 function ensureSheet_(table) {
@@ -141,20 +150,21 @@ function toCsv_(rows) {
 
 /* ---------- 레코드와 행 ---------- */
 
-/** 시트가 날짜로 바꿔 둔 칸을 다시 YYYY-MM-DD 글자로 되돌린다. */
+/** 시트가 날짜·시간으로 바꿔 둔 칸을 다시 글자로 되돌린다. */
 function formatDate_(date, timezone, pattern) {
   if (typeof Utilities !== 'undefined') return Utilities.formatDate(date, timezone, pattern);
   const iso = new Date(date.getTime() + 9 * 60 * 60 * 1000).toISOString(); // 시험 환경 전용(한국 시간)
+  if (pattern === 'HH:mm') return iso.slice(11, 16);
   return pattern.length > 10 ? iso.slice(0, 19).replace('T', ' ') : iso.slice(0, 10);
 }
 
-function cellText_(value) {
+function cellText_(value, field) {
   if (value === null || value === undefined) return '';
   if (Object.prototype.toString.call(value) === '[object Date]') {
     // 날짜 칸은 스프레드시트의 시간대로 읽어야 하루가 밀리지 않는다
     const book = getBook_();
     const zone = book && book.getSpreadsheetTimeZone ? book.getSpreadsheetTimeZone() : CONFIG.TIMEZONE;
-    return formatDate_(value, zone, 'yyyy-MM-dd');
+    return formatDate_(value, zone, field === 'time' ? 'HH:mm' : 'yyyy-MM-dd');
   }
   return String(value);
 }
@@ -178,17 +188,18 @@ function recordToRow_(table, record) {
   return FIELDS[table].map(function (field) {
     let value = record[field];
     if (value === undefined && record.scores) value = record.scores[field];
+    if (value === undefined && field === 'weekTag') value = record.week;
     if (field === 'paid') return value === true ? 'Y' : 'N';
     if (LIST_FIELDS.indexOf(field) >= 0 && Array.isArray(value)) return guardFormula_(value.map(poemText_).join(' / '));
     if (NUMBER_FIELDS.indexOf(field) >= 0) return value === undefined || value === null || value === '' ? '' : Number(value);
-    return guardFormula_(cellText_(value));
+    return guardFormula_(cellText_(value, field));
   });
 }
 
 function rowToRecord_(table, row) {
   const record = {};
   FIELDS[table].forEach(function (field, i) {
-    const text = unguardFormula_(cellText_(row[i]));
+    const text = unguardFormula_(cellText_(row[i], field));
     if (field === 'paid') record[field] = /^(y|yes|예|true)$/i.test(text.trim());
     else if (LIST_FIELDS.indexOf(field) >= 0) record[field] = splitList_(text);
     else if (NUMBER_FIELDS.indexOf(field) >= 0) record[field] = text.trim() === '' ? '' : Number(text);
@@ -295,7 +306,8 @@ function importFromCsvSheet_() {
 /** 표마다 ‘CSV내보내기_이름’ 시트를 새로 채운다. 그 시트를 열고 파일 → 다운로드 → CSV를 고르면 된다. */
 function exportToCsvSheet_() {
   const book = getBook_();
-  Object.keys(CONFIG.TABLES).forEach(function (table) {
+  const tables = Object.keys(CONFIG.TABLES);
+  tables.forEach(function (table) {
     const headers = CONFIG.TABLES[table].headers;
     const rows = readTable_(table).map(function (record) { return recordToRow_(table, record); });
     const name = EXPORT_SHEET_PREFIX + table;
@@ -304,7 +316,7 @@ function exportToCsvSheet_() {
     sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
     if (rows.length) writeRows_(sheet, table, rows, headers.length);
   });
-  SpreadsheetApp.getUi().alert('CSV내보내기 시트 4개를 새로 채웠어요. 필요한 시트를 열고 파일 → 다운로드 → 쉼표로 구분된 값(.csv)을 고르세요.');
+  SpreadsheetApp.getUi().alert('CSV내보내기 시트 ' + tables.length + '개를 새로 채웠어요. 필요한 시트를 열고 파일 → 다운로드 → 쉼표로 구분된 값(.csv)을 고르세요.');
 }
 
 /* ---------- 알림 메일 ---------- */
@@ -353,7 +365,8 @@ function doGet(e) {
     return json_({
       ok: true,
       action: 'ping',
-      tables: Object.keys(CONFIG.TABLES),
+      tables: CORE_TABLES,
+      opsTables: OPS_TABLES,
       time: formatDate_(new Date(), CONFIG.TIMEZONE, 'yyyy-MM-dd HH:mm:ss'),
       timezone: CONFIG.TIMEZONE
     });
@@ -364,7 +377,11 @@ function doGet(e) {
   if (denied) return json_({ ok: false, error: denied });
   try {
     const result = { ok: true };
-    Object.keys(CONFIG.TABLES).forEach(function (table) { result[table] = readTable_(table); });
+    CORE_TABLES.forEach(function (table) { result[table] = readTable_(table); });
+    // 아직 만들지 않은 일정·자료실 시트는 읽기만으로 만들지 않는다
+    OPS_TABLES.forEach(function (table) {
+      if (getBook_().getSheetByName(CONFIG.TABLES[table].sheet)) result[table] = readTable_(table);
+    });
     return json_(result);
   } catch (error) {
     return json_({ ok: false, error: 'sheet_error', detail: String(error.message || error) });
@@ -401,11 +418,13 @@ function sync_(data) {
   const counts = {};
   let fresh = [];
   try {
-    // 쓰기 전에 세 시트의 머리글을 모두 확인해 일부만 저장되는 일을 막는다
-    ['students', 'submissions', 'feedback'].forEach(ensureSheet_);
+    // 일정·자료는 보낸 쪽이 배열로 담았을 때만 다룬다
+    const tables = ['students', 'submissions', 'feedback'].concat(OPS_TABLES.filter(function (table) { return Array.isArray(data[table]); }));
+    // 쓰기 전에 다룰 시트의 머리글을 모두 확인해 일부만 저장되는 일을 막는다
+    tables.forEach(ensureSheet_);
     const known = readTable_('submissions').map(function (s) { return s.id; });
     fresh = (Array.isArray(data.submissions) ? data.submissions : []).filter(function (s) { return known.indexOf(String(s.id)) < 0; });
-    ['students', 'submissions', 'feedback'].forEach(function (table) {
+    tables.forEach(function (table) {
       const records = Array.isArray(data[table]) ? data[table] : [];
       const rows = records.map(function (record) { return recordToRow_(table, record); });
       const result = mergeRows_(table, [CONFIG.TABLES[table].headers].concat(rows));
