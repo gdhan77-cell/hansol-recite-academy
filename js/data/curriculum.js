@@ -17,10 +17,6 @@ export const LINKS = {
 export const CONTACT = {
   phoneDisplay: "010-8710-9935",
   phoneDigits: "01087109935",
-  bank: "카카오뱅크",
-  accountDisplay: "3333 0616 7490 8",
-  accountDigits: "3333061674908",
-  holder: "한경동",
 };
 
 export const SITE_URL = "https://gdhan77-cell.github.io/hansol-recite-academy/";

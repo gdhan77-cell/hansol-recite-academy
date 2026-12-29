@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { BRAND, CONTACT, CURRICULUM, LINKS, MAX_WEEK, SITE_URL, getWeek } from "../js/data/curriculum.js";
 import { average, charCount, formatKoreanDate, isISODate, todayISO } from "../js/core/format.js";
+import { OPEN_TEMPLATE } from "../js/admin/internal.js";
 
 test("1~4주차가 순서대로 있다", () => {
   assert.equal(MAX_WEEK, 4);
@@ -34,9 +35,10 @@ test("연락처·계좌·링크 상수", () => {
   assert.equal(BRAND.name, "한솔 시낭송 아카데미");
   assert.equal(CONTACT.phoneDigits, "01087109935");
   assert.equal(CONTACT.phoneDisplay.replace(/-/g, ""), CONTACT.phoneDigits);
-  assert.equal(CONTACT.accountDigits, "3333061674908");
-  assert.equal(CONTACT.accountDisplay.replace(/ /g, ""), CONTACT.accountDigits);
-  assert.equal(CONTACT.holder, "한경동");
+  assert.equal(CONTACT.accountDigits, undefined);
+  assert.equal(OPEN_TEMPLATE.accountDigits, "3333061674908");
+  assert.equal(OPEN_TEMPLATE.accountDisplay.replace(/ /g, ""), OPEN_TEMPLATE.accountDigits);
+  assert.equal(OPEN_TEMPLATE.holder, "한경동");
   assert.equal(LINKS.site, SITE_URL);
   assert.equal(LINKS.practice, "https://hansoltalk.kr/practice/");
   assert.ok(Object.values(LINKS).every((u) => u.startsWith("https://")));

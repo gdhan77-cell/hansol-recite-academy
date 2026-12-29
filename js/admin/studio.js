@@ -1,5 +1,6 @@
 // 강사 스튜디오 진입점: 수강코드 발급·수강생 대장·피드백 만들기·제출 검토·시트 연동·백업.
-import { CONTACT, CURRICULUM } from "../data/curriculum.js";
+import { CURRICULUM } from "../data/curriculum.js";
+import { OPEN_TEMPLATE } from "./internal.js";
 import { makeDatedId, validateCode } from "../core/codes.js";
 import { TABLES, csvToRecords, tableToCsv } from "../core/csv.js";
 import { buildFeedback, encodeFeedbackBlock, encodeFeedbackShort, feedbackKey, scoreAverage } from "../core/feedback.js";
@@ -540,8 +541,8 @@ function initOpenTemplate() {
   const message = buildApplyMessage({ name: "", contact: "" });
   $("tplApplyMsg").value = message;
   $("copyTplAcct").addEventListener("click", () =>
-    copyWithState(CONTACT.accountDigits, $("tplAcctState"), "계좌번호를 복사했어요. 카카오뱅크 앱에 붙여넣어 주세요.",
-      `복사하지 못했어요. 계좌번호 ${CONTACT.accountDigits}을(를) 직접 적어 주세요.`));
+    copyWithState(OPEN_TEMPLATE.accountDigits, $("tplAcctState"), "계좌번호를 복사했어요. 카카오뱅크 앱에 붙여넣어 주세요.",
+      `복사하지 못했어요. 계좌번호 ${OPEN_TEMPLATE.accountDigits}을(를) 직접 적어 주세요.`));
   $("copyTplMsgBtn").addEventListener("click", () =>
     copyWithState(message, $("tplState"), "정식 오픈 시 안내 문안 템플릿을 복사했어요.", COPY_FAIL));
 }

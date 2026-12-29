@@ -67,6 +67,13 @@ test("공개 화면은 내부 준비·비공개 베타 상태를 밝히고 모�
   }
   assert.ok(admin.includes("내부 준비 · 비공개 베타"));
 });
+test("고객 화면 모듈에는 계좌·입금·수강료 문구가 없다", () => {
+  for (const file of ["index.html", ...moduleGraph("js/academy.js")]) {
+    // csv.js의 "입금확인"은 시트(students.csv) 열 이름이라 공개 화면 문구가 아니다
+    const words = file.endsWith("csv.js") ? ["3333", "수강료", "계좌"] : ["3333", "입금", "수강료", "계좌"];
+    for (const word of words) assert.ok(!read(file).includes(word), `${file}: ${word}`);
+  }
+});
 test("id가 겹치지 않고 label이 실제 입력칸을 가리킨다", () => {
   for (const html of [index, admin]) {
     const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);

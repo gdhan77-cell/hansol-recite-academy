@@ -16,7 +16,7 @@
 ```bash
 cd hansol-recite-academy
 python3 -m http.server 8000     # http://localhost:8000/ , http://localhost:8000/admin.html
-node --test tests/              # 테스트 147개, Node 20 이상, 설치할 패키지 없음
+node --test tests/              # 테스트 148개, Node 20 이상, 설치할 패키지 없음
 ```
 
 파일을 두 번 눌러(`file://`) 열면 ES 모듈이 막혀 동작하지 않습니다. 꼭 위처럼 서버로 열어 주세요.
