@@ -45,10 +45,17 @@ test("개인정보와 비밀값 모양이 없다", () => {
   }
 });
 test("고객 화면의 필수 id", () => {
-  const ids = ["themeToggle", "sample", "demoBtnSample", "curriculum", "apply", "copyAcct", "acctState", "applyForm", "applyName", "applyContact", "applyMsg", "copyApplyMsg", "smsApply", "applyState", "copyNum", "numState", "gate", "codeInput", "studentName", "unlockBtn", "demoBtn", "gateState", "portal", "portalGreeting", "portalCohort", "progressbar", "progressText", "logoutBtn", "quickPractice", "quickStudio", "quickAssign", "modules", "assignment", "subWeek", "subPoem", "subUrl", "subNote", "subSelf", "makeSubBtn", "subOut", "copySubBtn", "smsSubBtn", "subState", "saveSubBtn", "subHistory", "feedback", "feedbackInput", "importFeedbackBtn", "feedbackState", "feedbackCards", "backup", "exportBackupBtn", "importBackupFile", "backupState", "faq"];
+  const ids = ["themeToggle", "sample", "demoBtnSample", "curriculum", "apply", "gate", "codeInput", "studentName", "unlockBtn", "demoBtn", "gateState", "portal", "portalGreeting", "portalCohort", "progressbar", "progressText", "logoutBtn", "quickPractice", "quickStudio", "quickAssign", "modules", "assignment", "subWeek", "subPoem", "subUrl", "subNote", "subSelf", "makeSubBtn", "subOut", "copySubBtn", "smsSubBtn", "subState", "saveSubBtn", "subHistory", "feedback", "feedbackInput", "importFeedbackBtn", "feedbackState", "feedbackCards", "backup", "exportBackupBtn", "importBackupFile", "backupState", "faq"];
   for (const id of ids) assert.ok(index.includes(`id="${id}"`), id);
   assert.match(index, /<section[^>]*id="portal"[^>]*hidden>/);
-  assert.equal(index.match(/<details class="faq">/g).length, 6);
+  assert.equal(index.match(/<details class="faq">/g).length, 7);
+});
+test("공개 화면은 내부 준비·비공개 베타 상태를 밝히고 모집·수납 문구를 노출하지 않는다", () => {
+  assert.ok(index.includes("내부 준비 · 비공개 베타"));
+  assert.ok(index.includes("가처분 결정 전 실제 모집·개설·수납 미오픈"));
+  for (const word of ["3333", "입금", "수강료", "모집 중", "계좌", "sms:01087109935"]) {
+    assert.ok(!index.includes(word), `index.html: ${word}`);
+  }
 });
 test("강사 화면의 필수 id와 계좌·전화", () => {
   const ids = ["tabBtnCodes", "tabBtnStudents", "tabBtnFeedback", "panel-codes", "panel-students", "panel-feedback", "cCohort", "cName", "cExpiry", "cContact", "genCodeBtn", "codeState", "issuedCode", "codeMsg", "copyCodeMsgBtn", "smsCodeBtn", "copyAdminNum", "adminNumState", "codeList", "studentSummary", "cohortFilter", "studentTable", "sName", "sCohort", "sContact", "sExpiry", "sCode", "addStudentBtn", "studentState", "exportStudentsCsv", "exportAdminJson", "importAdminFile", "fbStudent", "fbWeek", "scoreBreath", "scorePron", "scoreInterp", "scoreRhythm", "scoreFinish", "fbComment", "fbMentor", "fbCodeManual", "genFeedbackBtn", "feedbackOut", "copyFeedbackBtn", "copyShortFeedbackBtn", "smsFeedbackBtn", "feedbackState", "fbHistory"];

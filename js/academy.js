@@ -1,9 +1,9 @@
 // index.html 진입점: 테마·랜딩·신청 도우미·수강코드 게이트·학생 포털·백업·PWA 등록.
-import { CONTACT, CURRICULUM, MAX_WEEK, getWeek } from "./data/curriculum.js";
+import { CURRICULUM, MAX_WEEK, getWeek } from "./data/curriculum.js";
 import { DEMO_CODE, validateCode } from "./core/codes.js";
 import { decodeFeedback, formatScores, isForeignFeedback, mergeFeedback, sortFeedback } from "./core/feedback.js";
 import { compactDate } from "./core/format.js";
-import { buildApplyMessage, buildSubmissionMessage } from "./core/sms.js";
+import { buildSubmissionMessage } from "./core/sms.js";
 import {
   STUDENT_KEY, countDone, createProfile, emptyProfile, exportStudentBackup,
   loadStudentState, mergeStudentState, parseStudentBackup, saveStudentState,
@@ -50,44 +50,6 @@ function renderLanding() {
       ),
     ),
   );
-}
-
-function initApply() {
-  const name = $("applyName");
-  const contact = $("applyContact");
-  const message = () => buildApplyMessage({ name: name.value, contact: contact.value });
-  const refresh = () => { $("applyMsg").value = message(); };
-  const hasName = () => {
-    if (name.value.trim()) return true;
-    showInputError($("applyState"), name, "먼저 위의 ‘신청자명’을 입력해 주세요.");
-    return false;
-  };
-
-  for (const input of [name, contact]) {
-    input.addEventListener("input", () => {
-      refresh();
-      setState($("applyState"), "");
-    });
-  }
-  refresh();
-  $("applyForm").addEventListener("submit", (e) => e.preventDefault());
-  $("copyAcct").addEventListener("click", () =>
-    copyWithState(CONTACT.accountDigits, $("acctState"),
-      "계좌번호를 복사했어요. 카카오뱅크 앱에 붙여넣어 주세요.",
-      `복사하지 못했어요. 계좌번호 ${CONTACT.accountDigits}을(를) 직접 적어 주세요.`));
-  $("copyApplyMsg").addEventListener("click", () => {
-    if (!hasName()) return;
-    refresh();
-    copyWithState(message(), $("applyState"),
-      "문안을 복사했어요. 문자나 카카오톡 대화방에 붙여넣어 주세요.",
-      "복사하지 못했어요. 위 문안을 길게 눌러 직접 복사해 주세요.");
-  });
-  bindSmsLink($("smsApply"), $("applyState"), () => {
-    if (!hasName()) return null;
-    refresh();
-    return { message: message() };
-  });
-  bindCopyNumber($("copyNum"), $("numState"));
 }
 
 /* ---------- 게이트 ---------- */
@@ -358,7 +320,6 @@ function initBackup() {
 
 initTheme($("themeToggle"));
 renderLanding();
-initApply();
 initGate();
 buildModules();
 initAssignment();

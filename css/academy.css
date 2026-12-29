@@ -237,3 +237,7 @@ details[open] > summary::after { margin-top: 6px; transform: rotate(225deg); }
   html { scroll-behavior: auto; }
   * { transition: none !important; }
 }
+
+.prelaunch { margin: 14px auto 0; padding: 10px 16px; border: 1px solid var(--gold-soft); border-radius: 12px; background: var(--bg-2); font-size: 16px; line-height: 1.5; }
+.prelaunch strong { color: var(--forest); }
+@media (prefers-color-scheme: dark) { .prelaunch { background: var(--bg-2); } }
