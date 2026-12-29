@@ -2,10 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { buildCode, validateCode } from "../js/core/codes.js";
 import { buildFeedback } from "../js/core/feedback.js";
+import { buildSubmission } from "../js/core/submission.js";
+import { DEMO_CODE } from "../js/core/codes.js";
 import { BACKUP_ERROR } from "../js/core/storage.js";
 import {
   ADMIN_KEY, addStudent, defaultAdminState, deleteFeedbackRecord, deleteStudent, exportAdminBackup, feedbackProgressLabel, filterStudents,
-  loadAdminState, normalizeAdminState, parseAdminBackup, parseStudentsCsv, saveFeedbackRecord, studentsToCsv, summarizeAdmin, updateStudent,
+  loadAdminState, mergePulledState, normalizeAdminState, normalizeSettings, receiveSubmission, setSubmissionStatus, completeSubmissions, feedbackTargets, summarizeSubmissions, filterSubmissions, deleteSubmission, parseAdminBackup, parseStudentsCsv, saveFeedbackRecord, studentsToCsv, summarizeAdmin, updateStudent,
 } from "../js/core/admin-store.js";
 
 const add = (state, over) => addStudent(state, { name: "홍길동", cohort: "2612", ...over });
@@ -17,7 +19,7 @@ const three = () => {
 const feedback = (code, week) => buildFeedback({ code, week, name: "홍길동", scores: { breath: 4, pronunciation: 4, interpretation: 4, rhythm: 4, finish: 4 }, comment: "좋아요" }).feedback;
 
 test("빈 대장", () => {
-  assert.deepEqual(defaultAdminState(), { v: 1, students: [], feedback: [], seq: 1 });
+  assert.deepEqual(defaultAdminState(), { v: 1, students: [], submissions: [], feedback: [], settings: { webAppUrl: "", token: "" }, seq: 1 });
   assert.deepEqual(normalizeAdminState("x"), defaultAdminState());
 });
 test("수강생을 추가하면 유효한 코드가 생기고 원본은 그대로다", () => {
@@ -112,4 +114,79 @@ test("깨진 대장을 .broken에 보관한다", () => {
   const st = { getItem: (k) => data[k] ?? null, setItem: (k, v) => { data[k] = v; } };
   assert.deepEqual(loadAdminState(st), defaultAdminState());
   assert.equal(data[`${ADMIN_KEY}.broken`], "{깨짐");
+});
+
+/* ---------- 2단계 ---------- */
+
+const CODE = buildCode("2612", "AAAA");
+const sub = (over) => buildSubmission({ code: CODE, name: "홍길동", week: 2, poem: "서시", note: "n", self: 4, date: "2026-12-29", ...over }).submission;
+
+test("1단계 대장(제출·설정·피드백 번호 없음)도 읽고 피드백 번호는 늘 같다", () => {
+  const old = JSON.stringify({ v: 1, students: three().students, feedback: [feedback(CODE, 1)], seq: 4 });
+  const a = normalizeAdminState(JSON.parse(old));
+  assert.equal(a.students.length, 3);
+  assert.deepEqual(a.submissions, []);
+  assert.match(a.feedback[0].feedbackId, /^FB-\d{6}-/);
+  assert.equal(normalizeAdminState(JSON.parse(old)).feedback[0].feedbackId, a.feedback[0].feedbackId);
+});
+test("제출을 접수하면 대장에 없는 수강생이 자동 등록된다", () => {
+  const r = receiveSubmission(defaultAdminState(), sub());
+  assert.equal(r.registered, true);
+  const [s] = r.state.students;
+  assert.deepEqual([s.name, s.code, s.cohort, s.paid, s.note], ["홍길동", CODE, "", false, "제출 접수로 자동 등록"]);
+  assert.equal(r.state.submissions[0].status, "제출됨");
+  assert.equal(normalizeAdminState(JSON.parse(JSON.stringify(r.state))).students[0].cohort, "");
+  assert.equal(updateStudent(r.state, s.id, { cohort: "2612" }).students[0].cohort, "2612");
+  assert.equal(receiveSubmission(three(), sub()).registered, false);
+});
+test("체험용 코드의 제출은 수강생으로 등록하지 않는다", () => {
+  const r = receiveSubmission(defaultAdminState(), sub({ code: DEMO_CODE }));
+  assert.equal(r.state.students.length, 0);
+  assert.equal(r.state.submissions.length, 1);
+});
+test("같은 제출은 번호와 상태를 지키며 덮어쓴다", () => {
+  const first = receiveSubmission(three(), sub());
+  const id = first.submission.id;
+  const reviewing = setSubmissionStatus(first.state, id, "검토중");
+  const again = receiveSubmission(reviewing, sub({ id, note: "고침" }));
+  assert.deepEqual([again.updated, again.state.submissions.length, again.submission.status, again.submission.note], [true, 1, "검토중", "고침"]);
+  // 번호가 달라도 코드·주차·시·날짜가 같으면 같은 제출
+  const plain = receiveSubmission(reviewing, sub({ id: undefined, note: "평문" }));
+  assert.deepEqual([plain.updated, plain.submission.id], [true, id]);
+  assert.equal(receiveSubmission(reviewing, sub({ poem: "산유화" })).state.submissions.length, 2);
+});
+test("제출 상태 변경·필터·요약·삭제", () => {
+  let s = receiveSubmission(three(), sub()).state;
+  s = receiveSubmission(s, sub({ week: 3 })).state;
+  s = setSubmissionStatus(s, s.submissions[1].id, "검토중");
+  assert.equal(setSubmissionStatus(s, s.submissions[0].id, "이상한 값"), s);
+  assert.deepEqual(summarizeSubmissions(completeSubmissions(s, CODE, 2)), { total: 2, submitted: 0, reviewing: 1, done: 1 });
+  assert.equal(filterSubmissions(s, "검토중").length, 1);
+  assert.equal(deleteSubmission(s, s.submissions[0].id).submissions.length, 1);
+});
+test("피드백 대상에는 제출에만 있는 수강코드도 들어간다", () => {
+  const s = { ...defaultAdminState(), submissions: receiveSubmission(defaultAdminState(), sub()).state.submissions };
+  assert.deepEqual(feedbackTargets(s), [{ code: CODE, name: "홍길동", cohort: "" }]);
+});
+test("설정은 구글 주소만 남기고 백업 파일에는 넣지 않는다", () => {
+  assert.deepEqual(normalizeSettings({ webAppUrl: "https://evil.example/exec", token: " t " }), { webAppUrl: "", token: "t" });
+  const s = { ...three(), settings: { webAppUrl: "https://script.google.com/macros/s/x/exec", token: "비밀값" } };
+  assert.doesNotMatch(JSON.stringify(exportAdminBackup(s)), /비밀값|script\.google/);
+});
+test("mergePulledState: 추가·갱신·유지하고 원본은 그대로", () => {
+  let s = receiveSubmission(three(), sub({ selfChecks: ["점검"] })).state;
+  s = saveFeedbackRecord(s, feedback(CODE, 2));
+  const before = JSON.stringify(s);
+  const flat = { feedbackId: "FB-260101-ZZZ", code: CODE, name: "홍길동", week: "2", breath: "5", pronunciation: 5, interpretation: 5, rhythm: 5, finish: 5, comment: "새 글", mentor: "한경동", at: "2026-12-30" };
+  const next = mergePulledState(s, {
+    students: [{ ...s.students[0], id: undefined, name: "바뀐이름", paid: true }, { code: buildCode("2612", "ZZZZ"), name: "새사람", cohort: "2612" }, { code: "깨짐", name: "x" }],
+    submissions: [{ ...s.submissions[0], selfChecks: undefined, week: "2", self: "5", status: "검토중" }],
+    feedback: [flat],
+  });
+  assert.equal(JSON.stringify(s), before);
+  assert.deepEqual(next.students.map((x) => x.name), ["바뀐이름", "김하나", "이둘", "새사람"]);
+  assert.equal(next.students[0].id, s.students[0].id);
+  assert.deepEqual([next.submissions.length, next.submissions[0].self, next.submissions[0].status, next.submissions[0].selfChecks[0]], [1, 5, "검토중", "점검"]);
+  assert.deepEqual([next.feedback.length, next.feedback[0].comment, next.feedback[0].scores.breath], [1, "새 글", 5]);
+  assert.deepEqual(mergePulledState(s, null), s);
 });

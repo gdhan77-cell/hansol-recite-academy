@@ -66,6 +66,11 @@ export function randomSerial(len = 4) {
   return out;
 }
 
+/** SUB-261229-A7KM 처럼 날짜가 든 기록 번호 */
+export function makeDatedId(prefix, isoDate) {
+  return `${prefix}-${isoDate.slice(2).replace(/-/g, "")}-${randomSerial(4)}`;
+}
+
 /** 기수 코드 정규화. 2~5자 영문·숫자가 아니면 null */
 export function normalizeCohort(cohort) {
   const value = normalizeCodeInput(cohort);

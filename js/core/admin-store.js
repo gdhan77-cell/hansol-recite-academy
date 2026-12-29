@@ -1,15 +1,17 @@
-// 강사 대장: 스키마·정규화·수강생 추가/수정·필터·CSV·백업. 모든 함수는 원본을 바꾸지 않는다.
+// 강사 대장: 스키마·정규화·수강생·제출 검토·설정·CSV·백업·병합. 모든 함수는 원본을 바꾸지 않는다.
 import { DEMO_CODE, makeStudentCode, normalizeCohort, randomSerial, validateCode } from "./codes.js";
-import { buildFeedback, mergeFeedback } from "./feedback.js";
+import { rowsToRecords, parseCsv, TABLES, tableToCsv } from "./csv.js";
+import { buildFeedback, ensureFeedbackId, feedbackKey, mergeFeedback, SCORE_KEYS } from "./feedback.js";
 import { APP_ID, BACKUP_ERROR, loadJsonState, readBackup, saveJsonState } from "./storage.js";
-import { cleanText, isISODate, isPlainObject, makeId, todayISO } from "./format.js";
+import { createSubmission, STATUS, STATUSES } from "./submission.js";
+import { cleanText, isISODate, isPlainObject, makeId, normalizeSheetUrl, todayISO } from "./format.js";
 import { MAX_WEEK } from "../data/curriculum.js";
 
 export const ADMIN_KEY = "hansol_academy_admin_v1";
-export const CSV_HEADER = ["코드", "수강생명", "기수", "연락처", "입금확인", "발급일", "만료", "메모"];
+export const CSV_HEADER = TABLES.students.headers;
 
 export function defaultAdminState() {
-  return { v: 1, students: [], feedback: [], seq: 1 };
+  return { v: 1, students: [], submissions: [], feedback: [], settings: { webAppUrl: "", token: "" }, seq: 1 };
 }
 
 function normalizeStudent(raw) {
@@ -20,13 +22,19 @@ function normalizeStudent(raw) {
     id: cleanText(raw.id, 60) || makeId("s"),
     code: checked.code,
     name: cleanText(raw.name, 20) || "수강생",
-    cohort: checked.cohort,
+    // 제출 접수로 자동 등록한 수강생만 기수가 비어 있을 수 있다
+    cohort: raw.cohort === "" ? "" : checked.cohort,
     contact: cleanText(raw.contact, 30),
     expiryLabel: cleanText(raw.expiryLabel, 40),
     paid: raw.paid === true,
     createdAt: isISODate(raw.createdAt) ? raw.createdAt : todayISO(),
     note: cleanText(raw.note, 500),
   };
+}
+
+export function normalizeSettings(raw) {
+  const src = isPlainObject(raw) ? raw : {};
+  return { webAppUrl: normalizeSheetUrl(src.webAppUrl) || "", token: cleanText(src.token, 200) };
 }
 
 export function normalizeAdminState(raw) {
@@ -42,10 +50,15 @@ export function normalizeAdminState(raw) {
     ids.add(student.id);
     state.students.push(student);
   }
+  for (const item of Array.isArray(raw.submissions) ? raw.submissions : []) {
+    const made = createSubmission(item);
+    if (made.ok && !state.submissions.some((s) => s.id === made.submission.id)) state.submissions.push(made.submission);
+  }
   for (const item of Array.isArray(raw.feedback) ? raw.feedback : []) {
     const built = buildFeedback(item);
-    if (built.ok) state.feedback = mergeFeedback(state.feedback, { ...built.feedback, savedAt: cleanText(item.savedAt, 40) });
+    if (built.ok) state.feedback = mergeFeedback(state.feedback, { ...ensureFeedbackId(built.feedback), savedAt: cleanText(item.savedAt, 40) });
   }
+  state.settings = normalizeSettings(raw.settings);
   state.seq = Number.isInteger(raw.seq) && raw.seq > 0 ? raw.seq : state.students.length + 1;
   return state;
 }
@@ -106,7 +119,7 @@ export function addStudent(state, { name, cohort, expiryLabel, contact, note, se
   };
 }
 
-/** 코드와 기수는 한 묶음이라 바꾸지 않는다. 이름이 비면 기존 이름을 유지한다. */
+/** 코드와 기수는 한 묶음이라 바꾸지 않는다(비어 있는 기수만 채울 수 있다). 이름이 비면 기존 이름을 유지한다. */
 export function updateStudent(state, id, patch = {}) {
   return {
     ...state,
@@ -114,6 +127,7 @@ export function updateStudent(state, id, patch = {}) {
       if (s.id !== id) return s;
       const next = { ...s };
       if (cleanText(patch.name, 20)) next.name = cleanText(patch.name, 20);
+      if (!s.cohort && normalizeCohort(patch.cohort)) next.cohort = normalizeCohort(patch.cohort);
       if ("contact" in patch) next.contact = cleanText(patch.contact, 30);
       if ("expiryLabel" in patch) next.expiryLabel = cleanText(patch.expiryLabel, 40);
       if ("note" in patch) next.note = cleanText(patch.note, 500);
@@ -137,7 +151,7 @@ export function summarizeAdmin(state) {
     total: state.students.length,
     paid,
     unpaid: state.students.length - paid,
-    cohorts: [...new Set(state.students.map((s) => s.cohort))].sort(),
+    cohorts: [...new Set(state.students.map((s) => s.cohort).filter(Boolean))].sort(),
   };
 }
 
@@ -151,87 +165,141 @@ export function feedbackProgressLabel(state, code) {
 }
 
 export function saveFeedbackRecord(state, fb, now = new Date()) {
-  return { ...state, feedback: mergeFeedback(state.feedback, { ...fb, savedAt: now.toISOString() }) };
+  return { ...state, feedback: mergeFeedback(state.feedback, { ...ensureFeedbackId(fb), savedAt: now.toISOString() }) };
 }
 
 export function deleteFeedbackRecord(state, key) {
-  return { ...state, feedback: state.feedback.filter((f) => `${f.code}|${f.week}` !== key) };
+  return { ...state, feedback: state.feedback.filter((f) => feedbackKey(f) !== key) };
 }
 
-function csvCell(value) {
-  let text = String(value ?? "");
-  // 엑셀이 수식으로 실행하지 않도록 =,+,-,@ 로 시작하는 값 앞에 '를 붙인다
-  if (/^'*[=+\-@]/.test(text)) text = `'${text}`;
-  return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+/* ---------- 제출 검토 ---------- */
+
+/**
+ * 붙여넣은 제출을 검토함에 담는다. 같은 번호(또는 같은 사람·주차·시·날짜)면 내용만 바꾸고
+ * 상태와 번호는 지킨다. 대장에 없는 수강코드면 수강생을 자동 등록한다.
+ */
+export function receiveSubmission(state, sub) {
+  const made = createSubmission({ ...sub, status: STATUS.submitted });
+  if (!made.ok) return { ok: false, state, submission: null, updated: false, registered: false, error: made.error };
+  const incoming = made.submission;
+  const same = (s) => ["code", "name", "week", "poem", "date"].every((k) => s[k] === incoming[k]);
+  const old = state.submissions.find((s) => s.id === incoming.id) || state.submissions.find(same);
+  const submission = old ? { ...incoming, id: old.id, status: old.status } : incoming;
+  const submissions = old ? state.submissions.map((s) => (s === old ? submission : s)) : [...state.submissions, submission];
+
+  const { code } = submission;
+  const registered = Boolean(code) && code !== DEMO_CODE && !state.students.some((s) => s.code === code);
+  const students = registered
+    ? [...state.students, normalizeStudent({ id: makeId("s"), code, name: submission.name, cohort: "", paid: false, createdAt: todayISO(), note: "제출 접수로 자동 등록" })]
+    : state.students;
+  return { ok: true, state: { ...state, students, submissions, seq: state.seq + (registered ? 1 : 0) }, submission, updated: Boolean(old), registered, error: "" };
 }
 
-const uncell = (text) => (/^'+[=+\-@]/.test(text) ? text.slice(1) : text);
+export function setSubmissionStatus(state, id, status) {
+  if (!STATUSES.includes(status)) return state;
+  return { ...state, submissions: state.submissions.map((s) => (s.id === id ? { ...s, status } : s)) };
+}
+
+export function deleteSubmission(state, id) {
+  return { ...state, submissions: state.submissions.filter((s) => s.id !== id) };
+}
+
+export function filterSubmissions(state, status = "ALL") {
+  return status === "ALL" ? [...state.submissions] : state.submissions.filter((s) => s.status === status);
+}
+
+export function summarizeSubmissions(state) {
+  const count = (status) => filterSubmissions(state, status).length;
+  return { total: state.submissions.length, submitted: count(STATUS.submitted), reviewing: count(STATUS.reviewing), done: count(STATUS.done) };
+}
+
+/** 피드백을 만든 수강코드·주차의 제출을 모두 ‘피드백 완료’로 */
+export function completeSubmissions(state, code, week) {
+  if (!code) return state;
+  return { ...state, submissions: state.submissions.map((s) => (s.code === code && s.week === week ? { ...s, status: STATUS.done } : s)) };
+}
+
+/** 피드백 대상 목록: 대장 수강생 + 제출에만 있는 수강코드 */
+export function feedbackTargets(state) {
+  const targets = new Map(state.students.map((s) => [s.code, { code: s.code, name: s.name, cohort: s.cohort }]));
+  for (const s of state.submissions) {
+    if (s.code && !targets.has(s.code)) targets.set(s.code, { code: s.code, name: s.name || "수강생", cohort: "" });
+  }
+  return [...targets.values()];
+}
+
+/* ---------- 시트·CSV 병합 ---------- */
+
+/** 시트의 납작한 점수 칸과 대장의 scores 묶음을 모두 받는다. */
+function pulledFeedback(raw) {
+  if (!isPlainObject(raw)) return null;
+  const source = isPlainObject(raw.scores) ? raw.scores : raw;
+  const scores = Object.fromEntries(SCORE_KEYS.map((k) => [k, Number(source[k])]));
+  const built = buildFeedback({ ...raw, week: Number(raw.week), scores });
+  return built.ok ? ensureFeedbackId(built.feedback) : null;
+}
+
+/** 밖에서 온 표를 대장 형식으로 고친다. 읽을 수 없는 줄은 skipped로 센다. */
+export function normalizePulled(data) {
+  const result = { students: [], submissions: [], feedback: [], count: 0, skipped: 0 };
+  const src = isPlainObject(data) ? data : {};
+  const readers = {
+    students: normalizeStudent,
+    submissions: (raw) => createSubmission(raw).submission,
+    feedback: pulledFeedback,
+  };
+  for (const [table, reader] of Object.entries(readers)) {
+    for (const raw of Array.isArray(src[table]) ? src[table] : []) {
+      const record = reader(raw);
+      if (record) result[table].push(record);
+      else result.skipped += 1;
+    }
+    result.count += result[table].length;
+  }
+  return result;
+}
+
+/** 키가 같으면 새 값으로, 없으면 추가, 대장에만 있는 줄은 유지. 원본은 바꾸지 않는다. */
+export function mergePulledState(state, data) {
+  const pulled = normalizePulled(data);
+  const upsert = (list, items, isSame, combine) =>
+    items.reduce((acc, item) => {
+      const index = acc.findIndex((old) => isSame(old, item));
+      return index < 0 ? [...acc, item] : acc.map((old, i) => (i === index ? combine(old, item) : old));
+    }, list);
+  return {
+    ...state,
+    students: upsert(state.students, pulled.students, (a, b) => a.code === b.code, (a, b) => ({ ...b, id: a.id })),
+    // 표에는 점검 항목 열이 없으므로 대장에 있던 값을 지킨다
+    submissions: upsert(state.submissions, pulled.submissions, (a, b) => a.id === b.id,
+      (a, b) => ({ ...b, selfChecks: b.selfChecks.length ? b.selfChecks : a.selfChecks })),
+    feedback: upsert(state.feedback, pulled.feedback,
+      (a, b) => a.feedbackId === b.feedbackId || (Boolean(b.code) && feedbackKey(a) === feedbackKey(b)),
+      (a, b) => ({ ...b, savedAt: a.savedAt })),
+  };
+}
+
+/* ---------- CSV·백업 ---------- */
 
 export function studentsToCsv(state) {
-  const rows = state.students.map((s) =>
-    [s.code, s.name, s.cohort, s.contact, s.paid ? "Y" : "N", s.createdAt, s.expiryLabel, s.note].map(csvCell).join(","),
-  );
-  return "\uFEFF" + [CSV_HEADER.join(","), ...rows].join("\r\n") + "\r\n";
-}
-
-export function parseCsvRows(text) {
-  const src = String(text ?? "").replace(/^\uFEFF/, "");
-  const rows = [];
-  let row = [];
-  let cell = "";
-  let quoted = false;
-  const endRow = () => {
-    row.push(cell);
-    if (row.some((c) => c !== "")) rows.push(row);
-    row = [];
-    cell = "";
-  };
-  for (let i = 0; i < src.length; i += 1) {
-    const ch = src[i];
-    if (quoted) {
-      if (ch !== '"') cell += ch;
-      else if (src[i + 1] === '"') {
-        cell += '"';
-        i += 1;
-      } else quoted = false;
-    } else if (ch === '"' && cell === "") quoted = true;
-    else if (ch === ",") {
-      row.push(cell);
-      cell = "";
-    } else if (ch === "\n") endRow();
-    else if (ch !== "\r") cell += ch;
-  }
-  if (cell !== "" || row.length) endRow();
-  return rows;
+  return tableToCsv("students", state.students);
 }
 
 export function parseStudentsCsv(text) {
-  const rows = parseCsvRows(text);
+  const rows = parseCsv(text);
   if (rows.length && rows[0][0].trim() === CSV_HEADER[0]) rows.shift();
-  return rows.map((cells) => {
-    const [code = "", name = "", cohort = "", contact = "", paid = "", createdAt = "", expiryLabel = "", note = ""] = cells.map(uncell);
-    return {
-      id: makeId("s"),
-      code: code.trim(),
-      name,
-      cohort,
-      contact,
-      expiryLabel,
-      paid: /^(y|yes|예)$/i.test(paid.trim()),
-      createdAt,
-      note,
-    };
-  });
+  return rowsToRecords("students", rows).map((record) => ({ id: makeId("s"), ...record, code: record.code.trim() }));
 }
 
+/** 백업 파일에는 시트 주소와 토큰을 넣지 않는다. */
 export function exportAdminBackup(state) {
-  const { students, feedback, seq } = state;
+  const { students, submissions, feedback, seq } = state;
   return {
     app: APP_ID,
     v: 1,
     kind: "admin-backup",
     exportedAt: new Date().toISOString(),
-    admin: { v: 1, students, feedback, seq },
+    admin: { v: 1, students, submissions, feedback, seq },
   };
 }
 

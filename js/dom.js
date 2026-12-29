@@ -149,6 +149,42 @@ export function downloadFile(filename, text, type) {
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
 
+/**
+ * 탭 묶음. tabs는 [버튼 id, 패널 id] 목록. 좌우 화살표·Home·End로 옮길 수 있다.
+ * 돌려주는 함수에 패널 id를 넘기면 그 탭을 연다.
+ */
+export function initTabs(tabs) {
+  const select = (index, focus) => {
+    tabs.forEach(([tab, panel], i) => {
+      $(tab).setAttribute("aria-selected", String(i === index));
+      $(tab).tabIndex = i === index ? 0 : -1;
+      $(panel).hidden = i !== index;
+    });
+    if (focus) $(tabs[index][0]).focus();
+  };
+  const last = tabs.length - 1;
+  tabs.forEach(([tab], i) => {
+    $(tab).addEventListener("click", () => select(i));
+    $(tab).addEventListener("keydown", (e) => {
+      const target = { ArrowRight: i === last ? 0 : i + 1, ArrowLeft: i === 0 ? last : i - 1, Home: 0, End: last }[e.key];
+      if (target === undefined) return;
+      e.preventDefault();
+      select(target, true);
+    });
+  });
+  return (panelId) => select(tabs.findIndex(([, panel]) => panel === panelId));
+}
+
+/** UTF-8로 읽고, 아니면 한국어 엑셀이 저장한 CSV(EUC-KR)로 읽는다. */
+async function readText(file) {
+  const bytes = await file.arrayBuffer();
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    return new TextDecoder("euc-kr").decode(bytes);
+  }
+}
+
 /** 파일을 고르면 글자로 읽어 넘기고, 같은 파일을 다시 고를 수 있게 비운다. */
 export function bindTextFile(input, onText) {
   input.addEventListener("change", async () => {
@@ -156,7 +192,7 @@ export function bindTextFile(input, onText) {
     if (!file) return;
     let text = "";
     try {
-      text = await file.text();
+      text = await readText(file);
     } catch {
       text = "";
     }

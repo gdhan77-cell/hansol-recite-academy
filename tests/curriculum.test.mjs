@@ -48,3 +48,11 @@ test("날짜·글자 수·평균", () => {
   assert.equal(charCount("시🙂"), 2);
   assert.equal(average([4, 5, 4, 4, 4]), 4.2);
 });
+test("차시별 강의 안내·소요 시간·강의 수", () => {
+  for (const w of CURRICULUM) {
+    assert.ok(w.steps.length >= 3 && w.steps.length <= 4);
+    assert.equal(w.lessonCount, w.steps.length);
+    assert.match(w.duration, /^약 \d+분$/);
+    assert.ok(w.steps.every((s) => s.title && s.body.length > 30));
+  }
+});

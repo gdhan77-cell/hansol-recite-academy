@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { markWeekAnswered, mySubmissions, nextTask, weekPercent } from "../js/core/progress.js";
 import { DEMO_CODE, buildCode, validateCode } from "../js/core/codes.js";
 import {
   BACKUP_ERROR, STUDENT_KEY, countDone, createProfile, defaultStudentState, exportStudentBackup,
@@ -86,4 +87,40 @@ test("다른 파일과 깨진 JSON을 거부한다", () => {
   for (const bad of ["", "{", "null", "{}", '{"app":"other","kind":"student-backup","student":{}}', '{"app":"hansol-recite-academy","kind":"admin-backup","admin":{}}', '{"app":"hansol-recite-academy","kind":"student-backup","student":[]}']) {
     assert.deepEqual(parseStudentBackup(bad), { ok: false, student: null, error: BACKUP_ERROR });
   }
+});
+
+test("1단계 백업(rubric·selfChecks 없음)도 읽힌다", () => {
+  const old = { app: "hansol-recite-academy", v: 1, kind: "student-backup", exportedAt: "x", student: {
+    profile: { code: CODE, name: "홍길동", cohort: "2612", demo: false, unlockedAt: "" },
+    progress: { done: { 1: true, 2: false, 3: false, 4: false }, memo: { 1: "메모", 2: "", 3: "", 4: "" } },
+    submissions: [{ id: "sub_abc", week: 2, poem: "진달래꽃", url: "", note: "n", self: 4, date: "2026-12-29", status: "제출됨" }],
+    feedback: [] } };
+  const { ok, student } = parseStudentBackup(JSON.stringify(old));
+  assert.equal(ok, true);
+  assert.equal(student.progress.memo[1], "메모");
+  assert.deepEqual(student.progress.rubric[1], [false, false, false, false]);
+  assert.deepEqual([student.submissions[0].id, student.submissions[0].selfChecks, student.submissions[0].code], ["sub_abc", [], ""]);
+});
+test("rubric은 주차별 문장 수와 참·거짓으로 맞춘다", () => {
+  const s = normalizeStudentState({ progress: { rubric: { 1: [true, "yes", 1, true, true, true], 2: "x", 9: [true] } } });
+  assert.deepEqual(s.progress.rubric, { 1: [true, false, false, true], 2: [false, false, false, false], 3: [false, false, false, false], 4: [false, false, false, false] });
+  assert.deepEqual(mergeStudentState(s, { progress: { rubric: { 3: [true] } } }).progress.rubric[3], [true, false, false, false]);
+});
+test("selfChecks와 상태가 백업을 왕복한다", () => {
+  const s = normalizeStudentState({ submissions: [{ week: 1, poem: "서시", self: 3, code: CODE, name: "홍길동", selfChecks: ["가", "가", 3, " "], status: "피드백 완료" }] });
+  assert.deepEqual(s.submissions[0].selfChecks, ["가", "3"]);
+  assert.deepEqual(parseStudentBackup(JSON.stringify(exportStudentBackup(s))).student, s);
+});
+test("진행률·추천 할 일·피드백 도착 표시", () => {
+  let s = normalizeStudentState({ profile: createProfile(validateCode(CODE), "홍길동") });
+  assert.equal(nextTask(s), "1주차 학습을 마치고 과제를 내 보세요.");
+  s = mergeStudentState(s, { progress: { done: { 1: true }, rubric: { 1: [true, true, false, false] } } });
+  assert.equal(weekPercent(s, 1), 60);
+  const other = buildCode("2612", "ZZZZ");
+  s = { ...s, submissions: [{ id: "a", code: CODE, week: 1, status: "제출됨" }, { id: "b", code: other, week: 1, status: "제출됨" }] };
+  assert.equal(mySubmissions(s).length, 1);
+  assert.deepEqual(markWeekAnswered(s, 1).map((x) => x.status), ["피드백 완료", "제출됨"]);
+  s = { ...s, feedback: [{ code: CODE, week: 2, at: "2026-12-29" }] };
+  assert.equal(nextTask(s), "2주차 피드백을 확인해 보세요.");
+  assert.equal(nextTask(mergeStudentState(s, { progress: { done: { 1: true, 2: true, 3: true, 4: true } } })), "모든 주차를 마쳤어요. 최종 영상을 올려 보세요.");
 });

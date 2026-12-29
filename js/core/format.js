@@ -50,3 +50,20 @@ export function isPlainObject(value) {
 export function makeId(prefix) {
   return `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 }
+
+/** 구글 시트 웹앱 주소만 허용한다. 물음표 뒤는 떼고, 다른 주소면 null */
+export function normalizeSheetUrl(raw) {
+  try {
+    const url = new URL(String(raw ?? "").trim());
+    const allowed = ["script.google.com", "script.googleusercontent.com"].includes(url.hostname);
+    if (url.protocol !== "https:" || !allowed || url.port || url.username || url.password || url.pathname === "/") return null;
+    return url.origin + url.pathname;
+  } catch {
+    return null;
+  }
+}
+
+/** 휴대폰 장문 문자 한도(2000바이트)를 가늠하기 위한 크기. 한글은 2바이트로 센다. */
+export function smsBytes(text) {
+  return [...String(text ?? "")].reduce((sum, ch) => sum + (ch.codePointAt(0) < 128 ? 1 : 2), 0);
+}

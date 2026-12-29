@@ -3,7 +3,7 @@ import { DEMO_CODE, validateCode } from "./codes.js";
 import { buildFeedback, mergeFeedback } from "./feedback.js";
 import { createSubmission } from "./submission.js";
 import { cleanText, isPlainObject } from "./format.js";
-import { MAX_WEEK } from "../data/curriculum.js";
+import { getWeek, MAX_WEEK } from "../data/curriculum.js";
 
 export const STUDENT_KEY = "hansol_academy_v1";
 export const APP_ID = "hansol-recite-academy";
@@ -22,6 +22,7 @@ export function defaultStudentState() {
     progress: {
       done: Object.fromEntries(WEEKS.map((w) => [w, false])),
       memo: Object.fromEntries(WEEKS.map((w) => [w, ""])),
+      rubric: Object.fromEntries(WEEKS.map((w) => [w, getWeek(w).rubric.map(() => false)])),
     },
     submissions: [],
     feedback: [],
@@ -55,9 +56,12 @@ export function normalizeStudentState(raw) {
   const progress = isPlainObject(raw.progress) ? raw.progress : {};
   const done = isPlainObject(progress.done) ? progress.done : {};
   const memo = isPlainObject(progress.memo) ? progress.memo : {};
+  const rubric = isPlainObject(progress.rubric) ? progress.rubric : {};
   for (const w of WEEKS) {
     state.progress.done[w] = done[w] === true;
     state.progress.memo[w] = typeof memo[w] === "string" ? memo[w] : "";
+    const checks = Array.isArray(rubric[w]) ? rubric[w] : [];
+    state.progress.rubric[w] = state.progress.rubric[w].map((_, i) => checks[i] === true);
   }
 
   if (Array.isArray(raw.submissions)) {
@@ -88,6 +92,7 @@ export function mergeStudentState(state, patch) {
     progress: {
       done: { ...state.progress.done, ...(p.progress?.done || {}) },
       memo: { ...state.progress.memo, ...(p.progress?.memo || {}) },
+      rubric: { ...state.progress.rubric, ...(p.progress?.rubric || {}) },
     },
   });
 }

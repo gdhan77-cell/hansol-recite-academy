@@ -10,7 +10,7 @@ const index = read("index.html");
 const admin = read("admin.html");
 const walk = (dir = "") => readdirSync(join(root, dir), { withFileTypes: true }).flatMap((d) =>
   d.isDirectory() ? walk(join(dir, d.name)) : [join(dir, d.name)]);
-const textFiles = walk().filter((f) => /\.(html|css|js|mjs|json|webmanifest|md|txt)$/.test(f));
+const textFiles = walk().filter((f) => /\.(html|css|js|mjs|json|webmanifest|md|txt|gs|csv)$/.test(f));
 const CSP = "default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'";
 
 /** 진입 스크립트에서 import로 이어지는 모든 모듈 */
@@ -22,10 +22,12 @@ function moduleGraph(entry, seen = new Set()) {
 }
 
 test("두 화면 모두 noindex와 지정한 CSP를 갖는다", () => {
-  for (const html of [index, admin]) {
+  const adminCsp = CSP.replace("connect-src 'none'", "connect-src https://script.google.com https://script.googleusercontent.com");
+  for (const [html, csp] of [[index, CSP], [admin, adminCsp]]) {
     assert.ok(html.includes('<meta name="robots" content="noindex, nofollow">'));
-    assert.ok(html.includes(`content="${CSP}"`));
+    assert.ok(html.includes(`content="${csp}"`));
   }
+  assert.ok(!index.includes("script.google"));
   assert.equal(read("robots.txt"), "User-agent: *\nDisallow: /\n");
 });
 test("고객 화면이 읽는 어떤 파일에도 강사 화면 주소가 없다", () => {
@@ -50,17 +52,20 @@ test("고객 화면의 필수 id", () => {
   assert.match(index, /<section[^>]*id="portal"[^>]*hidden>/);
   assert.equal(index.match(/<details class="faq">/g).length, 7);
 });
-test("공개 화면은 내부 준비·비공개 베타 상태를 밝히고 모집·수납 문구를 노출하지 않는다", () => {
-  assert.ok(index.includes("내부 준비 · 비공개 베타"));
-  assert.ok(index.includes("가처분 결정 전 실제 모집·개설·수납 미오픈"));
-  for (const word of ["3333", "입금", "수강료", "모집 중", "계좌", "sms:01087109935"]) {
-    assert.ok(!index.includes(word), `index.html: ${word}`);
-  }
-});
 test("강사 화면의 필수 id와 계좌·전화", () => {
   const ids = ["tabBtnCodes", "tabBtnStudents", "tabBtnFeedback", "panel-codes", "panel-students", "panel-feedback", "cCohort", "cName", "cExpiry", "cContact", "genCodeBtn", "codeState", "issuedCode", "codeMsg", "copyCodeMsgBtn", "smsCodeBtn", "copyAdminNum", "adminNumState", "codeList", "studentSummary", "cohortFilter", "studentTable", "sName", "sCohort", "sContact", "sExpiry", "sCode", "addStudentBtn", "studentState", "exportStudentsCsv", "exportAdminJson", "importAdminFile", "fbStudent", "fbWeek", "scoreBreath", "scorePron", "scoreInterp", "scoreRhythm", "scoreFinish", "fbComment", "fbMentor", "fbCodeManual", "genFeedbackBtn", "feedbackOut", "copyFeedbackBtn", "copyShortFeedbackBtn", "smsFeedbackBtn", "feedbackState", "fbHistory"];
   for (const id of ids) assert.ok(admin.includes(`id="${id}"`), id);
   assert.ok(admin.includes("3333 0616 7490 8") && admin.includes("010-8710-9935"));
+  for (const id of ["openTemplateCard", "copyTplAcct", "tplApplyMsg", "copyTplMsgBtn"]) assert.ok(admin.includes(`id="${id}"`), id);
+  assert.ok(admin.includes("정식 오픈 전 내부 준비용 템플릿"));
+});
+test("공개 화면은 내부 준비·비공개 베타 상태를 밝히고 모집·수납 문구를 노출하지 않는다", () => {
+  assert.ok(index.includes("내부 준비 · 비공개 베타"));
+  assert.ok(index.includes("가처분 결정 전 실제 모집·개설·수납 미오픈"));
+  for (const word of ["3333", "입금", "수강료", "모집 중", "계좌", "sms:01087109935", "copyAcct", "smsApply"]) {
+    assert.ok(!index.includes(word), `index.html: ${word}`);
+  }
+  assert.ok(admin.includes("내부 준비 · 비공개 베타"));
 });
 test("id가 겹치지 않고 label이 실제 입력칸을 가리킨다", () => {
   for (const html of [index, admin]) {
@@ -88,9 +93,14 @@ test("내부 경로는 상대 경로이고 파일이 있으며 외부 링크는 
     for (const m of html.matchAll(/<a [^>]*href="https:[^>]*>/g)) assert.match(m[0], /target="_blank" rel="noopener"/);
   }
 });
-test("화면 코드는 네트워크를 쓰지 않고 core는 DOM을 쓰지 않는다", () => {
+test("네트워크는 강사 화면의 시트 연동 한 곳에서만 쓰고 core는 DOM을 쓰지 않는다", () => {
   const scripts = textFiles.filter((f) => f.startsWith("js"));
-  for (const f of scripts) assert.doesNotMatch(read(f), /\bfetch\(|XMLHttpRequest|WebSocket|sendBeacon|EventSource|innerHTML/, f);
+  for (const f of scripts) {
+    const calls = read(f).match(/\bfetch\(/g) || [];
+    assert.equal(calls.length, f === join("js", "admin", "studio.js") ? 1 : 0, f);
+    assert.doesNotMatch(read(f), /XMLHttpRequest|WebSocket|sendBeacon|EventSource|innerHTML/, f);
+  }
+  assert.ok(![...moduleGraph("js/academy.js")].some((f) => f.includes("sheets") || f.includes("admin")));
   for (const f of scripts.filter((f) => f.includes("core"))) assert.doesNotMatch(read(f), /\b(document|window)\./, f);
 });
 test("매니페스트와 아이콘", () => {
@@ -109,4 +119,26 @@ test("서비스워커가 고객 화면 모듈을 빠짐없이 미리 담는다",
 });
 test("수강료 숫자를 적지 않는다", () => {
   for (const html of [index, admin]) assert.doesNotMatch(html, /\d[\d,]*\s*(원|만원|만 원)/);
+});
+test("2단계 고객 화면 id와 1단계 구역이 알맞은 패널에 있다", () => {
+  const views = ["dashboard", "curriculum", "assignment", "feedback", "backup"];
+  for (const v of views) assert.ok(index.includes(`id="viewBtn-${v}" aria-controls="view-${v}"`) && index.includes(`id="view-${v}" role="tabpanel"`), v);
+  for (const id of ["nextTaskText", "curWeek-1", "curWeek-4", "curDetail", "subChecks", "subCodeOut", "copySubCodeBtn", "copySubRowBtn", "exportSubCsvBtn", "feedbackSummary"]) assert.ok(index.includes(`id="${id}"`), id);
+  const at = (text) => index.indexOf(text);
+  for (const [view, inside] of [["dashboard", 'id="modules"'], ["assignment", 'id="subHistory"'], ["feedback", 'id="feedbackInput"'], ["backup", 'id="importBackupFile"']]) {
+    const next = at(`id="view-${views[views.indexOf(view) + 1]}"`);
+    assert.ok(at(inside) > at(`id="view-${view}"`) && (next < 0 || at(inside) < next), view);
+  }
+});
+test("2단계 강사 화면 id", () => {
+  for (const id of ["tabBtnReview", "panel-review", "reviewSummary", "submissionPasteInput", "importSubmissionBtn", "reviewState", "reviewStatusFilter", "reviewQueue", "exportSubmissionsCsv", "exportFeedbackCsv", "impSubmissionsFile", "impFeedbackFile", "tabBtnSheets", "panel-sheets", "sheetWebAppUrl", "sheetToken", "saveSheetSettingsBtn", "sheetSettingsState", "sheetModeBadge", "sheetPingBtn", "sheetPushBtn", "sheetPullBtn", "sheetState", "csvStudentsBtn", "csvSubmissionsBtn", "csvFeedbackBtn", "csvCurriculumBtn", "impStudentsFile"]) {
+    assert.ok(admin.includes(`id="${id}"`), id);
+  }
+});
+test("시트 템플릿이 있고 비밀값 자리는 비어 있다", () => {
+  for (const f of ["apps-script-bridge.gs", "schema.md", "students.csv", "submissions.csv", "feedback.csv", "curriculum.csv"]) assert.ok(existsSync(join(root, "sheets-template", f)), f);
+  assert.ok(existsSync(join(root, "docs", "google-sheets-setup.md")));
+  const gs = read("sheets-template/apps-script-bridge.gs");
+  for (const key of ["SPREADSHEET_ID", "SHARED_TOKEN", "NOTIFY_EMAIL"]) assert.match(gs, new RegExp(`${key}: '',`));
+  for (const f of textFiles) assert.doesNotMatch(read(f), /[\w.+-]+@(gmail|naver|daum|kakao)\.|macros\/s\/[\w-]{20,}/, f);
 });
