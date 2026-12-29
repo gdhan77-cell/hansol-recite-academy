@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#253931">
+  <meta name="description" content="시 한 편을, 내 목소리로 완성하다. 4주 시낭송 과정, 한솔 시낭송 아카데미.">
+  <meta name="format-detection" content="telephone=no">
+  <title>한솔 시낭송 아카데미</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/png" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./css/academy.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&amp;family=Noto+Sans+KR:wght@300;400;500;700&amp;display=swap">
+  <script type="module" src="./js/academy.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">본문으로 바로 가기</a>
+
+  <header class="topbar">
+    <div class="topbar-in">
+      <a class="topbar-link" href="https://hansoltalk.kr/" target="_blank" rel="noopener" aria-label="한솔 토크 살롱으로 가기">← <span class="hide-sm">한솔 토크 </span>살롱</a>
+      <a class="topbar-brand" href="#top">한솔 시낭송 아카데미</a>
+      <button type="button" class="topbar-link" id="themeToggle" aria-pressed="false" aria-label="다크 화면">다크<span class="hide-sm"> 화면</span></button>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="top">
+      <div class="wrap hero-in">
+        <div class="hero-text">
+          <p class="eyebrow">상상나래시낭송교육원 · 한솔 토크 살롱</p>
+          <h1>한솔 시낭송 아카데미</h1>
+          <p class="tagline">시 한 편을, 내 목소리로 완성하다</p>
+          <p class="lead">연습실에서 호흡을 다듬고, 영상 스튜디오에서 낭송 영상을 만들고, 강사의 피드백으로 완성하는 4주 과정.</p>
+          <p><span class="badge">무서버 베타 · 수강코드로 이용</span></p>
+          <div class="btn-row">
+            <a class="btn btn-gold" id="heroPortalBtn" href="#portal" hidden>내 포털로 가기</a>
+            <a class="btn btn-main" href="#sample">맛보기 강의 보기</a>
+            <a class="btn btn-line" href="#apply">수강 신청</a>
+            <a class="btn btn-line" href="#gate">수강코드 입력</a>
+          </div>
+        </div>
+        <img class="hero-seal" src="./icons/icon-512.png" width="220" height="220" alt="">
+      </div>
+    </section>
+
+    <section class="wrap value-section" aria-label="세 가지 배움">
+      <div class="grid-3">
+        <article class="card value-card">
+          <h2>연습실</h2>
+          <p>표준발음 드릴·끊어읽기·낭송 타이머·녹음으로 호흡과 발음을 다듬습니다.</p>
+          <a class="text-link" href="https://hansoltalk.kr/practice/" target="_blank" rel="noopener">연습실 열기 →</a>
+        </article>
+        <article class="card value-card">
+          <h2>영상 스튜디오</h2>
+          <p>내 낭송에 자막과 배경을 입혀 낭송 영상 한 편으로 완성합니다.</p>
+          <a class="text-link" href="https://gdhan77-cell.github.io/hansol-recite-studio/" target="_blank" rel="noopener">시낭송 스튜디오 열기 →</a>
+        </article>
+        <article class="card value-card">
+          <h2>강사 피드백</h2>
+          <p>매주 과제를 내면 강사가 5가지 기준으로 살펴 피드백을 돌려드립니다.</p>
+          <a class="text-link" href="#curriculum">과제 안내 보기</a>
+        </article>
+      </div>
+    </section>
+
+    <section class="wrap section" id="sample" aria-labelledby="sampleHeading">
+      <h2 id="sampleHeading">맛보기 강의 — 코드 없이 먼저 보기</h2>
+      <article class="card sample-card">
+        <h3 id="sampleTitle"></h3>
+        <p id="sampleBody" class="reading"></p>
+        <p class="tip"><strong>도움말</strong> <span id="sampleTip"></span></p>
+        <button type="button" class="btn btn-line" id="demoBtnSample">체험용 코드로 포털 둘러보기</button>
+      </article>
+    </section>
+
+    <section class="wrap section" id="curriculum" aria-labelledby="curriculumHeading">
+      <h2 id="curriculumHeading">4주 커리큘럼</h2>
+      <p class="section-note">추천 시는 저작권 보호 기간(사후 70년)이 끝난 작품만 소개합니다.</p>
+      <div class="grid-2" id="weekCards"></div>
+      <noscript><p class="beta-note">커리큘럼과 수강코드 입력을 쓰려면 브라우저에서 자바스크립트를 켜 주세요.</p></noscript>
+    </section>
+
+    <section class="wrap section" id="apply" aria-labelledby="applyHeading">
+      <h2 id="applyHeading">베타 수강 신청</h2>
+      <div class="beta-note">
+        <p>지금은 무서버 베타 기간입니다. 입금을 확인한 뒤 강사가 수강코드를 문자로 보내드립니다(수동 발급). 수업 기록은 지금 보시는 브라우저에만 저장됩니다.</p>
+        <p>베타 수강료·개강 일정은 신청 후 문자로 안내드립니다.</p>
+      </div>
+      <ol class="steps">
+        <li>계좌로 베타 수강료를 입금합니다</li>
+        <li>아래에서 신청 문안을 만들어 문자나 카카오톡으로 보냅니다</li>
+        <li>입금을 확인한 뒤 수강코드를 문자로 받습니다</li>
+      </ol>
+      <div class="grid-apply">
+        <div class="card account-card">
+          <h3>입금 계좌</h3>
+          <p class="account-bank">카카오뱅크</p>
+          <p class="account-number">3333 0616 7490 8</p>
+          <p>예금주 한경동</p>
+          <button type="button" class="btn btn-main" id="copyAcct">계좌번호 복사</button>
+          <p class="state" id="acctState" role="status" aria-live="polite"></p>
+        </div>
+        <form class="card" id="applyForm" novalidate>
+          <h3>신청 문안 만들기</h3>
+          <p class="hint">입력한 내용은 이 화면에서만 쓰이며 어디로도 전송되지 않습니다. 보내기 전에 문안을 꼭 확인해 주세요.</p>
+          <div class="field">
+            <label for="applyName">신청자명</label>
+            <input type="text" id="applyName" maxlength="20" placeholder="예: 홍길동" autocomplete="name">
+          </div>
+          <div class="field">
+            <label for="applyContact">연락처 (전화번호)</label>
+            <input type="text" id="applyContact" inputmode="tel" maxlength="20" placeholder="예: 010-0000-0000" autocomplete="tel">
+          </div>
+          <div class="field">
+            <label for="applyMsg">보낼 문안</label>
+            <textarea id="applyMsg" rows="4" readonly></textarea>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-line" id="copyApplyMsg">문안 복사하기</button>
+            <a class="btn btn-gold" id="smsApply" href="#">문자로 바로 보내기</a>
+          </div>
+          <p class="state" id="applyState" role="status" aria-live="polite"></p>
+          <div class="number-row">
+            <span>수신 번호 <strong>010-8710-9935</strong></span>
+            <button type="button" class="btn btn-line btn-small" id="copyNum">번호 복사</button>
+          </div>
+          <p class="state" id="numState" role="status" aria-live="polite"></p>
+          <p class="hint">카카오톡으로 보내실 때는 [문안 복사하기]를 누른 뒤 대화방에 붙여넣어 주세요. 카카오톡·네이버 등 앱 안의 화면에서 [문자로 바로 보내기]가 안 열리면 오른쪽 위(또는 아래) 메뉴에서 ‘크롬으로 열기’를 누른 뒤 다시 눌러 주세요.</p>
+        </form>
+      </div>
+    </section>
+
+    <section class="wrap section" id="gate" aria-labelledby="gateHeading">
+      <form class="card gate-card" id="gateForm" novalidate>
+        <h2 id="gateHeading">수강코드 입력</h2>
+        <p>입금 확인 후 문자로 받은 수강코드를 넣어 주세요. 코드는 HSA-로 시작합니다.</p>
+        <div class="field">
+          <label for="codeInput">수강코드</label>
+          <input type="text" class="code-input" id="codeInput" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="HSA-2612-XXXX-XXX">
+        </div>
+        <div class="field">
+          <label for="studentName">성함 (선택 — 화면에 표시됩니다)</label>
+          <input type="text" id="studentName" maxlength="20" autocomplete="name">
+        </div>
+        <div class="btn-row">
+          <button type="submit" class="btn btn-main" id="unlockBtn">수강 시작하기</button>
+          <button type="button" class="btn btn-line" id="demoBtn">체험용 코드로 둘러보기</button>
+        </div>
+        <p class="state" id="gateState" role="status" aria-live="polite"></p>
+        <p class="hint">체험용 코드: <strong id="demoCodeText"></strong> — 체험용 코드는 둘러보기용이며 실제 수강 기록은 저장되지 않습니다. 체험 중 적은 내용은 이 브라우저에만 남습니다.</p>
+        <p class="hint">수강코드는 서버 없이 브라우저에서 확인하는 베타용 편의 장치이며, 강한 보안 장치는 아닙니다.</p>
+      </form>
+    </section>
+
+    <section class="portal" id="portal" aria-labelledby="portalGreeting" hidden>
+      <div class="wrap">
+        <div class="card dashboard">
+          <div class="dashboard-head">
+            <div>
+              <h2 id="portalGreeting" tabindex="-1"></h2>
+              <p><span class="badge" id="portalCohort"></span></p>
+            </div>
+            <button type="button" class="btn btn-line btn-small" id="logoutBtn">수강코드 변경</button>
+          </div>
+          <div class="progress" id="progressbar" role="progressbar" aria-label="학습 진도" aria-valuemin="0" aria-valuemax="4" aria-valuenow="0"><span id="progressFill"></span></div>
+          <p id="progressText" aria-live="polite">4주 중 0주 완료</p>
+          <p class="state is-warn" id="storageWarn" role="alert"></p>
+          <div class="grid-3 quick-row">
+            <a class="quick-card" id="quickPractice" href="https://hansoltalk.kr/practice/" target="_blank" rel="noopener"><strong>연습실 열기</strong><span>호흡·발음 연습</span></a>
+            <a class="quick-card" id="quickStudio" href="https://gdhan77-cell.github.io/hansol-recite-studio/" target="_blank" rel="noopener"><strong>영상 스튜디오 열기</strong><span>낭송 영상 만들기</span></a>
+            <a class="quick-card" id="quickAssign" href="#assignment"><strong>과제 제출</strong><span>이번 주 과제 보내기</span></a>
+          </div>
+        </div>
+
+        <section class="section" aria-labelledby="modulesHeading">
+          <h2 id="modulesHeading">내 강의 4주</h2>
+          <div id="modules"></div>
+        </section>
+
+        <section class="section" id="assignment" aria-labelledby="assignHeading">
+          <h2 id="assignHeading">과제 제출</h2>
+          <form class="card" id="subForm" novalidate>
+            <div class="grid-2 field-grid">
+              <div class="field">
+                <label for="subWeek">주차</label>
+                <select id="subWeek"></select>
+              </div>
+              <div class="field">
+                <label for="subPoem">시 제목</label>
+                <input type="text" id="subPoem" maxlength="60" placeholder="예: 진달래꽃">
+              </div>
+            </div>
+            <div class="field">
+              <label for="subUrl">녹음·영상 링크 (선택)</label>
+              <input type="url" id="subUrl" maxlength="500" placeholder="https://youtu.be/... 또는 드라이브 링크">
+            </div>
+            <div class="field">
+              <label for="subNote">과제 메모·느낀 점</label>
+              <textarea id="subNote" rows="3" maxlength="1000"></textarea>
+            </div>
+            <div class="field">
+              <label for="subSelf">자기 점검</label>
+              <select id="subSelf"></select>
+            </div>
+            <button type="button" class="btn btn-line" id="makeSubBtn">제출 문안 만들기</button>
+            <div class="field">
+              <label for="subOut">보낼 문안</label>
+              <textarea id="subOut" rows="8" readonly placeholder="[제출 문안 만들기]를 누르면 여기에 나타납니다."></textarea>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn btn-line" id="copySubBtn">문안 복사</button>
+              <a class="btn btn-gold" id="smsSubBtn" href="#">문자로 바로 보내기</a>
+              <button type="button" class="btn btn-main" id="saveSubBtn">제출 기록에 저장</button>
+            </div>
+            <p class="state" id="subState" role="status" aria-live="polite"></p>
+            <div class="number-row">
+              <span>수신 번호 <strong>010-8710-9935</strong></span>
+              <button type="button" class="btn btn-line btn-small" id="copySubNum">번호 복사</button>
+            </div>
+            <p class="state" id="subNumState" role="status" aria-live="polite"></p>
+            <p class="hint">[제출 기록에 저장]은 이 브라우저에만 남습니다. 강사에게는 문자나 카카오톡으로 보내 주셔야 합니다.</p>
+            <p class="hint">카카오톡으로 보내실 때는 [문안 복사]를 누른 뒤 대화방에 붙여넣어 주세요. 카카오톡·네이버 등 앱 안의 화면에서 [문자로 바로 보내기]가 안 열리면 오른쪽 위(또는 아래) 메뉴에서 ‘크롬으로 열기’를 누른 뒤 다시 눌러 주세요.</p>
+          </form>
+          <h3 class="sub-heading">내 제출 기록</h3>
+          <div id="subHistory"></div>
+        </section>
+
+        <section class="section" id="feedback" aria-labelledby="feedbackHeading">
+          <h2 id="feedbackHeading">강사 피드백 받기</h2>
+          <div class="card">
+            <div class="field">
+              <label for="feedbackInput">피드백 코드</label>
+              <textarea id="feedbackInput" rows="5" placeholder="강사에게 받은 피드백 코드(HSF1-…) 또는 [한솔 시낭송 아카데미 피드백 v1] 블록을 그대로 붙여넣어 주세요."></textarea>
+            </div>
+            <button type="button" class="btn btn-main" id="importFeedbackBtn">피드백 불러오기</button>
+            <p class="state" id="feedbackState" role="status" aria-live="polite"></p>
+          </div>
+          <div id="feedbackCards"></div>
+        </section>
+
+        <section class="section" id="backup" aria-labelledby="backupHeading">
+          <h2 id="backupHeading">내 기록 백업</h2>
+          <div class="card">
+            <p>베타 기간에는 진도·메모·과제·피드백이 지금 브라우저(localStorage)에만 저장됩니다. 브라우저 데이터를 지우거나 다른 기기로 옮기면 사라지니, 가끔 아래에서 내보내 보관하세요.</p>
+            <div class="btn-row">
+              <button type="button" class="btn btn-main" id="exportBackupBtn">내 기록 내보내기 (JSON)</button>
+              <label class="btn btn-line file-btn">내 기록 가져오기<input type="file" id="importBackupFile" accept=".json,application/json"></label>
+              <button type="button" class="btn btn-line" id="undoImportBtn" hidden>가져오기 전으로 되돌리기</button>
+            </div>
+            <p class="hint">가져오면 지금 화면의 기록이 파일의 기록으로 바뀝니다.</p>
+            <p class="hint">아이폰·아이패드 사파리는 7일 넘게 쓰지 않은 사이트의 기록을 스스로 지울 수 있습니다. 처음부터 ‘홈 화면에 추가’해 쓰시거나 자주 내보내 주세요.</p>
+            <p class="state" id="backupState" role="status" aria-live="polite"></p>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section class="wrap section" id="faq" aria-labelledby="faqHeading">
+      <h2 id="faqHeading">자주 묻는 질문</h2>
+      <details class="faq"><summary>무서버 베타가 무엇인가요?</summary><p>서버·회원가입 없이 브라우저에서 도는 시험판입니다. 입금 확인 후 강사가 수강코드를 문자로 보내드립니다.</p></details>
+      <details class="faq"><summary>수강코드는 어떻게 받나요?</summary><p>위 신청 문안을 문자·카톡으로 보내고 입금을 확인하면 문자로 코드를 보내드립니다.</p></details>
+      <details class="faq"><summary>수강코드를 잃어버렸어요.</summary><p>010-8710-9935로 연락 주시면 다시 보내드립니다.</p></details>
+      <details class="faq"><summary>내 기록은 어디에 저장되나요?</summary><p>지금 보시는 브라우저에만 저장됩니다. 다른 기기와 자동으로 이어지지 않으니 ‘내 기록 내보내기’로 백업해 주세요.</p></details>
+      <details class="faq"><summary>연습실·영상 스튜디오도 따로 가입해야 하나요?</summary><p>아니요. 포털의 빠른 실행 카드로 바로 열립니다.</p></details>
+      <details class="faq"><summary>환불·문의는 어떻게 하나요?</summary><p>010-8710-9935로 문자 주시면 안내드립니다.</p></details>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">
+      <p class="footer-brand">한솔 시낭송 아카데미</p>
+      <p>상상나래시낭송교육원 · 한솔 토크 살롱</p>
+      <p class="footer-links">
+        <a href="https://hansoltalk.kr/" target="_blank" rel="noopener">한솔 토크 살롱</a>
+        <a href="https://gdhan77-cell.github.io/hansol-bookshop/" target="_blank" rel="noopener">한솔 통합 서점</a>
+        <a href="tel:01087109935">문의 010-8710-9935</a>
+      </p>
+    </div>
+  </footer>
+
+  <nav class="bottom-bar" aria-label="빠른 이동">
+    <a href="#sample">맛보기</a>
+    <a href="#apply" class="is-strong">수강 신청</a>
+    <a href="#gate">수강코드</a>
+  </nav>
+</body>
+</html>

@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#253931">
+  <meta name="format-detection" content="telephone=no">
+  <title>강사 스튜디오 · 한솔 시낭송 아카데미</title>
+  <link rel="icon" type="image/png" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./css/academy.css">
+  <link rel="stylesheet" href="./css/admin.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&amp;family=Noto+Sans+KR:wght@300;400;500;700&amp;display=swap">
+  <script type="module" src="./js/admin/studio.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">본문으로 바로 가기</a>
+  <header class="topbar">
+    <div class="topbar-in">
+      <a class="topbar-link" href="./index.html" aria-label="한솔 시낭송 아카데미로 가기">← <span class="hide-sm">한솔 시낭송 </span>아카데미</a>
+      <h1 class="topbar-brand">강사 스튜디오</h1>
+      <button type="button" class="topbar-link" id="themeToggle" aria-pressed="false" aria-label="다크 화면">다크<span class="hide-sm"> 화면</span></button>
+    </div>
+  </header>
+  <div class="admin-warning"><p class="wrap">이 화면은 강사님 전용입니다. 주소를 공개하지 마세요. 대장은 이 브라우저에만 저장됩니다.</p></div>
+
+  <main class="wrap admin-main" id="main">
+    <p class="state is-warn" id="storageWarn" role="alert"></p>
+    <div class="tabs" role="tablist" aria-label="강사 스튜디오 메뉴">
+      <button type="button" class="tab" role="tab" id="tabBtnCodes" aria-controls="panel-codes" aria-selected="true">① 수강코드 발급</button>
+      <button type="button" class="tab" role="tab" id="tabBtnStudents" aria-controls="panel-students" aria-selected="false" tabindex="-1">② 수강생·진도</button>
+      <button type="button" class="tab" role="tab" id="tabBtnFeedback" aria-controls="panel-feedback" aria-selected="false" tabindex="-1">③ 피드백 만들기</button>
+    </div>
+
+    <section class="panel" id="panel-codes" role="tabpanel" aria-labelledby="tabBtnCodes">
+      <form class="card" id="codeForm" novalidate>
+        <h2>수강코드 만들기</h2>
+        <p class="hint">입금 계좌: 카카오뱅크 <strong>3333 0616 7490 8</strong> (예금주 한경동). 입금을 확인한 뒤 코드를 보내 주세요.</p>
+        <div class="grid-2">
+          <div class="field"><label for="cCohort">기수 코드</label><input type="text" id="cCohort" maxlength="8" autocapitalize="characters" autocomplete="off" placeholder="예: 2612"></div>
+          <div class="field"><label for="cName">수강생 이름</label><input type="text" id="cName" maxlength="20" autocomplete="off" placeholder="예: 홍길동"></div>
+          <div class="field"><label for="cExpiry">수강 기간 표시 (선택)</label><input type="text" id="cExpiry" maxlength="40" autocomplete="off" placeholder="예: 2027-03-31 또는 2027년 2월 말"></div>
+          <div class="field"><label for="cContact">연락처 (선택)</label><input type="text" id="cContact" inputmode="tel" maxlength="20" autocomplete="off" placeholder="예: 010-0000-0000"></div>
+        </div>
+        <button type="submit" class="btn btn-main" id="genCodeBtn">수강코드 만들기</button>
+        <p class="state" id="codeState" role="status" aria-live="polite"></p>
+        <p class="hint">수강코드는 서버 없이 브라우저에서 확인하는 베타용 편의 장치입니다. 강한 보안 장치(DRM)가 아닙니다.</p>
+      </form>
+
+      <div class="card issued" id="issuedCard">
+        <h2>수강생에게 보내기</h2>
+        <p class="issued-code is-empty" id="issuedCode">코드를 만들면 여기에 나타납니다</p>
+        <div class="field"><label for="codeMsg">안내 문안</label><textarea id="codeMsg" rows="6" readonly></textarea></div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-line" id="copyCodeMsgBtn">안내 문안 복사</button>
+          <a class="btn btn-gold" id="smsCodeBtn" href="#">문자로 바로 보내기</a>
+        </div>
+        <p class="state" id="sendState" role="status" aria-live="polite"></p>
+        <p class="hint">연락처를 적은 수강생은 그 번호로 문자가 열립니다. 연락처가 없으면 문자 앱에서 받는 사람을 골라 주세요.</p>
+        <div class="number-row">
+          <span>아카데미 번호 <strong>010-8710-9935</strong></span>
+          <button type="button" class="btn btn-line btn-small" id="copyAdminNum">번호 복사</button>
+        </div>
+        <p class="state" id="adminNumState" role="status" aria-live="polite"></p>
+        <p class="hint">카카오톡으로 보내실 때는 [안내 문안 복사]를 누른 뒤 대화방에 붙여넣어 주세요. 카카오톡·네이버 등 앱 안의 화면에서 [문자로 바로 보내기]가 안 열리면 오른쪽 위(또는 아래) 메뉴에서 ‘크롬으로 열기’를 누른 뒤 다시 눌러 주세요.</p>
+      </div>
+
+      <div class="card">
+        <h2>발급한 수강코드</h2>
+        <p class="state" id="codeListState" role="status" aria-live="polite"></p>
+        <div id="codeList"></div>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-students" role="tabpanel" aria-labelledby="tabBtnStudents" hidden>
+      <div class="card">
+        <h2>수강생 대장</h2>
+        <p class="summary-line" id="studentSummary"></p>
+        <div class="field filter-field"><label for="cohortFilter">기수</label><select id="cohortFilter"></select></div>
+        <p class="state" id="studentState" role="status" aria-live="polite"></p>
+        <table class="data-table" id="studentTable">
+          <thead><tr><th scope="col">이름</th><th scope="col">수강코드</th><th scope="col">기수</th><th scope="col">연락처</th><th scope="col">입금 확인</th><th scope="col">수강 기간</th><th scope="col">피드백</th><th scope="col">관리</th></tr></thead>
+          <tbody id="studentRows"></tbody>
+        </table>
+        <p class="empty" id="studentEmpty">아직 등록된 수강생이 없어요. ① 탭에서 수강코드를 먼저 만들어 보세요.</p>
+        <p class="hint">수강생의 진도·메모·과제 기록은 수강생 브라우저에만 있고 이 대장으로 자동으로 오지 않습니다. 문자나 카카오톡으로 받은 내용을 직접 기록해 주세요.</p>
+      </div>
+
+      <form class="card" id="studentForm" novalidate>
+        <h2>수강생 직접 추가</h2>
+        <div class="grid-2">
+          <div class="field"><label for="sName">이름</label><input type="text" id="sName" maxlength="20" autocomplete="off" placeholder="예: 홍길동"></div>
+          <div class="field"><label for="sCohort">기수 코드</label><input type="text" id="sCohort" maxlength="8" autocapitalize="characters" autocomplete="off" placeholder="예: 2612"></div>
+          <div class="field"><label for="sContact">연락처 (선택)</label><input type="text" id="sContact" inputmode="tel" maxlength="20" autocomplete="off" placeholder="예: 010-0000-0000"></div>
+          <div class="field"><label for="sExpiry">수강 기간 표시 (선택)</label><input type="text" id="sExpiry" maxlength="40" autocomplete="off" placeholder="예: 2027-03-31"></div>
+        </div>
+        <div class="field"><label for="sCode">수강코드 (선택 — 비우면 자동 발급)</label><input type="text" id="sCode" class="code-input" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="HSA-2612-XXXX-XXX"></div>
+        <button type="submit" class="btn btn-main" id="addStudentBtn">학생 추가</button>
+        <p class="state" id="addState" role="status" aria-live="polite"></p>
+      </form>
+
+      <div class="card">
+        <h2>대장 백업</h2>
+        <p>대장은 이 브라우저에만 있습니다. 수강생이 바뀔 때마다 JSON 파일로 내보내 보관하세요. 파일에는 이름과 연락처가 들어 있으니 다른 사람에게 보내지 마세요.</p>
+        <div class="btn-row">
+          <button type="button" class="btn btn-main" id="exportAdminJson">대장 JSON 내보내기</button>
+          <label class="btn btn-line file-btn">대장 JSON 가져오기<input type="file" id="importAdminFile" accept=".json,application/json"></label>
+          <button type="button" class="btn btn-line" id="exportStudentsCsv">수강생 CSV 내려받기</button>
+          <button type="button" class="btn btn-line" id="undoAdminImport" hidden>가져오기 전으로 되돌리기</button>
+        </div>
+        <p class="hint">가져오면 지금 대장이 파일의 대장으로 바뀝니다. CSV는 엑셀로 보기 위한 파일이며 되돌리기에는 JSON을 써 주세요.</p>
+        <p class="hint">아이폰·아이패드 사파리는 7일 넘게 쓰지 않은 사이트의 기록을 스스로 지울 수 있습니다. 대장은 되도록 한 대의 컴퓨터 크롬에서 관리해 주세요.</p>
+        <p class="state" id="adminBackupState" role="status" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-feedback" role="tabpanel" aria-labelledby="tabBtnFeedback" hidden>
+      <form class="card" id="feedbackForm" novalidate>
+        <h2>피드백 만들기</h2>
+        <div class="grid-2">
+          <div class="field">
+            <label for="fbStudent">수강생</label>
+            <select id="fbStudent"></select>
+            <p class="hint" id="fbStudentHint">먼저 수강코드를 발급해 주세요.</p>
+          </div>
+          <div class="field"><label for="fbWeek">주차</label><select id="fbWeek"></select></div>
+        </div>
+        <div class="field">
+          <label for="fbCodeManual">수강코드 직접 입력 (선택)</label>
+          <p class="hint" id="hManual">비워 두면 위에서 고른 수강생의 피드백이 됩니다.</p>
+          <input type="text" id="fbCodeManual" class="code-input" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="HSA-2612-XXXX-XXX" aria-describedby="hManual">
+        </div>
+        <div class="score-grid">
+          <div class="field"><label for="scoreBreath">호흡·발성</label><p class="hint" id="hBreath">숨이 고르고 소리가 편안한가</p><select id="scoreBreath" class="score" aria-describedby="hBreath"></select></div>
+          <div class="field"><label for="scorePron">표준발음</label><p class="hint" id="hPron">받침·연음·장단음이 정확한가</p><select id="scorePron" class="score" aria-describedby="hPron"></select></div>
+          <div class="field"><label for="scoreInterp">해석·감정</label><p class="hint" id="hInterp">화자의 마음이 전해지는가</p><select id="scoreInterp" class="score" aria-describedby="hInterp"></select></div>
+          <div class="field"><label for="scoreRhythm">휴지·강약</label><p class="hint" id="hRhythm">끊는 자리와 힘의 세기가 알맞은가</p><select id="scoreRhythm" class="score" aria-describedby="hRhythm"></select></div>
+          <div class="field"><label for="scoreFinish">완성도</label><p class="hint" id="hFinish">처음부터 끝까지 한 편으로 이어지는가</p><select id="scoreFinish" class="score" aria-describedby="hFinish"></select></div>
+        </div>
+        <div class="field"><label for="fbComment">강사 한마디(코멘트)</label><textarea id="fbComment" rows="4" maxlength="2000" placeholder="잘한 점과 다음 주에 고칠 점을 적어 주세요."></textarea></div>
+        <div class="field"><label for="fbMentor">강사 이름</label><input type="text" id="fbMentor" maxlength="20" autocomplete="off" value="한경동"></div>
+        <button type="submit" class="btn btn-main" id="genFeedbackBtn">피드백 코드 만들기</button>
+        <p class="state" id="feedbackState" role="status" aria-live="polite"></p>
+        <div class="field"><label for="feedbackOut">보낼 피드백 코드</label><textarea id="feedbackOut" rows="6" readonly></textarea></div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-line" id="copyFeedbackBtn">피드백 코드 복사</button>
+          <button type="button" class="btn btn-line" id="copyShortFeedbackBtn">짧은 코드(HSF1) 복사</button>
+          <a class="btn btn-gold" id="smsFeedbackBtn" href="#">문자로 바로 보내기</a>
+        </div>
+        <p class="hint">카카오톡으로 보내실 때는 [피드백 코드 복사]를 누른 뒤 대화방에 붙여넣어 주세요. 앱 안의 화면에서 문자가 안 열리면 메뉴에서 ‘크롬으로 열기’를 누른 뒤 다시 눌러 주세요.</p>
+      </form>
+      <div class="card">
+        <h2>피드백 기록</h2>
+        <p class="hint">같은 수강생의 같은 주차 피드백을 다시 만들면 새 내용으로 바뀝니다.</p>
+        <div id="fbHistory"></div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

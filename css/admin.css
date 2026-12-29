@@ -1,0 +1,38 @@
+/* 강사 스튜디오 전용. 공통 부품은 academy.css를 그대로 쓴다. */
+.admin-warning { background: var(--bg-2); border-bottom: 1px solid var(--gold-soft); color: var(--warn); font-weight: 700; }
+.admin-warning p { padding-block: 14px; }
+.admin-main { padding-block: 28px 48px; }
+.tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 24px; }
+.tab { min-height: 60px; padding: 8px 10px; font: 700 19px/1.35 var(--sans); color: var(--link); background: var(--paper); border: 2px solid var(--line); border-radius: 12px; cursor: pointer; }
+.tab[aria-selected="true"] { background: var(--btn); color: var(--btn-text); border-color: var(--btn); }
+.panel { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr); }
+.panel h2 { font-size: 27px; margin-bottom: 8px; }
+#studentTable { margin-top: 12px; }
+.panel .grid-2 { gap: 0 20px; }
+.issued { border: 2px solid var(--gold-2); }
+.issued-code { font: 800 clamp(25px, 5vw, 40px)/1.4 var(--serif); color: var(--forest); letter-spacing: .02em; user-select: all; }
+.issued-code.is-empty { font: 400 18px/1.6 var(--sans); color: var(--muted); letter-spacing: 0; }
+.summary-line { font: 700 21px/1.5 var(--serif); color: var(--forest); }
+.filter-field { max-width: 320px; }
+
+.data-table { width: 100%; border-collapse: collapse; font-size: 17px; }
+.data-table th { padding: 10px 8px; text-align: left; color: var(--forest); border-bottom: 2px solid var(--gold-2); white-space: nowrap; }
+.data-table td { padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.data-table .code-cell { font-weight: 700; white-space: nowrap; }
+.data-table input[type="text"] { min-width: 0; padding: 8px 10px; min-height: 48px; font-size: 17px; }
+.paid-label { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; min-width: 48px; cursor: pointer; white-space: nowrap; }
+.row-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.row-actions .btn { padding-inline: 12px; white-space: nowrap; }
+
+.score-grid { display: grid; gap: 0 20px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+.score-grid .hint { margin-bottom: 8px; }
+
+@media (max-width: 820px) {
+  .tab { font-size: 17px; padding-inline: 4px; }
+  /* 좁은 화면에서는 표 한 줄을 카드 한 장으로 보여 준다 */
+  .data-table, .data-table tbody, .data-table tr, .data-table td { display: block; width: 100%; }
+  .data-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .data-table tr { padding-block: 12px; border-bottom: 2px solid var(--gold-2); }
+  .data-table td { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: center; gap: 10px; padding: 5px 0; border: 0; }
+  .data-table td::before { content: attr(data-label); font-weight: 700; color: var(--muted); }
+}
